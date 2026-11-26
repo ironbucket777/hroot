@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 80" width="300" height="80" role="img" aria-label="HRoot">
+  <title>HRoot — HR이 있어야, 회사가 있다</title>
+  <g transform="translate(6 6) scale(1.06)">
+    <rect x="11" y="35" width="11" height="15" rx="3" fill="#2c3530"/>
+    <rect x="26.5" y="26" width="11" height="24" rx="3" fill="#2c3530"/>
+    <rect x="42" y="17" width="11" height="33" rx="3" fill="#2c3530"/>
+    <circle cx="16.5" cy="28.5" r="4.6" fill="#587a62"/>
+    <circle cx="32" cy="19.5" r="4.6" fill="#587a62"/>
+    <circle cx="47.5" cy="10.5" r="4.6" fill="#587a62"/>
+    <rect x="5" y="47" width="54" height="11" rx="5.5" fill="#587a62"/>
+  </g>
+  <text x="84" y="52" font-family="Pretendard, 'Malgun Gothic', sans-serif" font-size="40" font-weight="800" letter-spacing="-1.2"><tspan fill="#587a62">HR</tspan><tspan fill="#2c3530">oot</tspan></text>
+  <text x="86" y="70" font-family="Pretendard, 'Malgun Gothic', sans-serif" font-size="11.5" fill="#74776f" letter-spacing=".3">HR이 있어야, 회사가 있다</text>
+</svg>
