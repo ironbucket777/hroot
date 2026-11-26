@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>공고·지원자 관리</title>
+<style>
+:root{--bg:#f5f6f8;--panel:#fff;--line:#e2e5ea;--text:#1d2129;--sub:#6b7280;--pri:#2457d6;--pri-bg:#eaf0fd;--danger:#c23b3b}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Pretendard","Malgun Gothic",system-ui,sans-serif;font-size:14px;color:var(--text);background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 12px;cursor:pointer}
+button:hover{background:#f0f2f5}
+button.primary{background:var(--pri);border-color:var(--pri);color:#fff}
+button.primary:hover{background:#1c47b3}
+button.danger{color:var(--danger);border-color:#f0c9c9}
+button.sm{padding:3px 8px;font-size:12px}
+input,select,textarea{border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff;width:100%}
+textarea{resize:vertical}
+#start{max-width:520px;margin:12vh auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:32px}
+#start h1{margin:0 0 8px;font-size:22px}
+#start p{color:var(--sub);line-height:1.6}
+#start .btns{display:flex;flex-direction:column;gap:8px;margin-top:20px}
+header{display:flex;align-items:center;gap:16px;padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header h1{font-size:16px;margin:0}
+nav{display:flex;gap:4px}
+nav button{border:none;background:none;padding:8px 14px;font-weight:600;color:var(--sub)}
+nav button.on{background:var(--pri-bg);color:var(--pri)}
+#folderName{margin-left:auto;color:var(--sub);font-size:12px}
+#saveState{font-size:12px;color:var(--sub);min-width:120px;text-align:right}
+#saveState.err{color:var(--danger);font-weight:600}
+main{display:grid;grid-template-columns:340px 1fr;height:calc(100vh - 53px)}
+aside{border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+.tools{padding:12px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--line)}
+.row{display:flex;gap:6px}
+.items{list-style:none;margin:0;padding:0;overflow:auto;flex:1}
+.items li{padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.items li:hover{background:#f8f9fb}
+.items li.on{background:var(--pri-bg)}
+.items li .t{font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.items li .s{color:var(--sub);font-size:12px;margin-top:3px}
+.empty{color:var(--sub);padding:16px;text-align:center}
+#detail{overflow:auto;padding:20px 24px}
+.dh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.dh h2{margin:0;font-size:20px}
+.sub{color:var(--sub);margin-top:4px}
+.info{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin:16px 0}
+.info div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.info b{display:block;font-size:11px;color:var(--sub);font-weight:500;margin-bottom:2px}
+.memo{background:#fffbea;border:1px solid #f1e3a6;border-radius:8px;padding:10px 12px;white-space:pre-wrap;line-height:1.5}
+h3{font-size:15px;margin:24px 0 8px;display:flex;align-items:center;gap:8px}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#f8f9fb;font-size:12px;color:var(--sub);font-weight:500}
+tr.click{cursor:pointer}
+tr.click:hover td{background:#f8f9fb}
+.badge{display:inline-block;font-size:11px;padding:2px 7px;border-radius:10px;background:#eef0f3;color:#4b5563;font-weight:600;white-space:nowrap}
+.b-진행,.b-접수{background:#e7f0ff;color:#2457d6}
+.b-서류검토{background:#f1ebff;color:#6b3fd1}
+.b-면접{background:#fff3e0;color:#b45f06}
+.b-합격{background:#e5f6ec;color:#1d7a45}
+.b-입사{background:#d8f2e2;color:#0f5c31}
+.b-중도이탈,.b-마감{background:#f1f1f1;color:#777}
+.b-보류,.b-불합격{background:#fdecec;color:#b23a3a}
+.b-파기대상{background:#c23b3b;color:#fff}
+.b-7일내{background:#fff3e0;color:#b45f06}
+.kanban{display:grid;grid-template-columns:repeat(7,minmax(140px,1fr));gap:8px;overflow-x:auto}
+.col{background:#eceef2;border-radius:8px;padding:8px;min-height:80px}
+.col>.ch{font-size:12px;font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between}
+.card{background:#fff;border:1px solid var(--line);border-radius:6px;padding:8px;margin-bottom:6px;cursor:pointer;font-size:13px}
+.card:hover{border-color:var(--pri)}
+.card .m{color:var(--sub);font-size:12px;margin-top:3px;white-space:pre-wrap;max-height:3.2em;overflow:hidden}
+.card select{margin-top:6px;padding:3px 6px;font-size:12px}
+.muted{color:var(--sub)}
+.upload{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.upload select,.upload input[type=date]{width:auto}
+.upload input[type=file]{width:auto;flex:1;min-width:200px}
+a.link{color:var(--pri);cursor:pointer;text-decoration:none}
+a.link:hover{text-decoration:underline}
+dialog{border:none;border-radius:12px;padding:0;width:min(640px,94vw);box-shadow:0 20px 50px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(20,24,32,.45)}
+dialog form{padding:20px}
+dialog h3{margin:0 0 12px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fields label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--sub)}
+.fields label.wide{grid-column:1/-1}
+.btns{display:flex;gap:8px;margin-top:16px;align-items:center}
+.btns .sp{flex:1}
+.pick{max-height:50vh;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:8px}
+.pick label{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+.pick label input{width:auto}
+main.full{grid-template-columns:1fr}
+main.full aside{display:none}
+#startMsg.err{color:var(--danger);font-weight:600;white-space:pre-wrap}
+.dot{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--danger);color:#fff;font-size:11px;margin-left:4px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+.panel h3{margin:0 0 10px}
+.alertp{border-color:#f0c9c9;background:#fff7f7}
+.bar{height:8px;background:#eceef2;border-radius:4px;overflow:hidden;min-width:80px}
+.bar i{display:block;height:100%;background:var(--pri)}
+td.num,th.num{text-align:center}
+.calh{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.calh h2{margin:0 8px;font-size:20px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.cal .wd{background:#f8f9fb;text-align:center;font-size:12px;color:var(--sub);padding:6px}
+.cal .c{background:#fff;min-height:110px;padding:4px 6px;font-size:12px}
+.cal .c.out{background:#fafafa;color:#bbb}
+.cal .c.today .n{background:var(--pri);color:#fff;border-radius:10px;padding:0 6px}
+.cal .n{display:inline-block;font-weight:600;margin-bottom:3px}
+.cal .sun .n{color:#c23b3b}.cal .sat .n{color:#2457d6}
+.ev{display:block;padding:2px 4px;border-radius:4px;margin-bottom:2px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#eef2fb}
+.ev:hover{background:#dce6fb}
+.ev.k-면접{background:#fff3e0}.ev.k-마감{background:#fdecec}.ev.k-입사{background:#e5f6ec}
+.empty-detail{color:var(--sub);text-align:center;margin-top:20vh}
+</style>
+</head>
+<body>
+
+<div id="start">
+  <h1>공고·지원자 관리</h1>
+  <p>데이터를 저장할 PC 폴더를 선택하세요. 폴더 안에 <b>data.json</b>(전체 데이터)과 <b>docs/</b>(지원자 서류)가 만들어집니다. 폴더를 통째로 복사하면 백업됩니다.</p>
+  <p id="startMsg" class="muted"></p>
+  <div class="btns">
+    <button id="reopenBtn" class="primary" hidden onclick="reopen()"></button>
+    <button id="pickBtn" onclick="pick()">데이터 폴더 선택</button>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <h1>공고·지원자 관리</h1>
+    <nav>
+      <button data-tab="dashboard" onclick="goTab('dashboard')">대시보드<span id="alertDot"></span></button>
+      <button data-tab="calendar" onclick="goTab('calendar')">캘린더</button>
+      <button data-tab="postings" onclick="goTab('postings')">공고</button>
+      <button data-tab="applicants" onclick="goTab('applicants')">지원자</button>
+      <button data-tab="clients" onclick="goTab('clients')">고객사</button>
+    </nav>
+    <span id="folderName"></span>
+    <span id="saveState"></span>
+  </header>
+  <main>
+    <aside id="list"></aside>
+    <section id="detail"></section>
+  </main>
+</div>
+
+<dialog id="dlg"></dialog>
+
+<script>
+// ===== 상수 =====
+const STATUSES = ['접수','서류검토','면접','합격','입사','불합격','중도이탈'];
+const CLOSED = ['불합격','중도이탈'];
+const P_STATUS = ['진행','마감','보류'];
+const P_TYPES = ['도급','파견','기타'];
+const SCH_KINDS = ['게시','마감','면접','입사','기타'];
+const DOC_KINDS = ['이력서','자격증','신분증','통장사본','기타'];
+
+// ===== 상태 =====
+let root = null;
+let D = empty();
+const S = {
+  tab: 'dashboard',
+  cal: { y: new Date().getFullYear(), m: new Date().getMonth() },
+  sel: { postings: null, applicants: null, clients: null },
+  f: { q: '', client: '', status: '진행' },
+  aq: '', cq: ''
+};
+function empty(){ return { version:1, clients:[], postings:[], schedules:[], applicants:[], applications:[], documents:[] }; }
+
+// ===== 유틸 =====
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+const now = () => new Date().toISOString();
+const dt = v => v ? String(v).replace('T',' ') : '';
+const day = v => v ? String(v).slice(0,10) : '';
+const badge = v => `<span class="badge b-${esc(v)}">${esc(v)}</span>`;
+const byId = (arr, id) => arr.find(x => x.id === id);
+const clientName = id => byId(D.clients, id)?.name || '(고객사 없음)';
+const match = (q, vals) => !q || vals.some(v => String(v ?? '').toLowerCase().includes(q.toLowerCase()));
+// 연락처 하이픈 자동 입력: 숫자·공백·하이픈·괄호·점만 있을 때만 변환, 형식이 안 맞으면 원문 유지
+function formatPhone(v){
+  v = String(v ?? '').trim();
+  if(!v || !/^[\d\s\-.()]+$/.test(v)) return v;
+  const d = v.replace(/\D/g, '');
+  if(/^02/.test(d)){
+    if(d.length === 9)  return d.replace(/^(02)(\d{3})(\d{4})$/, '$1-$2-$3');
+    if(d.length === 10) return d.replace(/^(02)(\d{4})(\d{4})$/, '$1-$2-$3');
+  }
+  if(/^1[568]\d{2}/.test(d) && d.length === 8) return d.replace(/^(\d{4})(\d{4})$/, '$1-$2');
+  if(/^0/.test(d)){
+    if(d.length === 12) return d.replace(/^(\d{4})(\d{4})(\d{4})$/, '$1-$2-$3');
+    if(d.length === 11) return d.replace(/^(\d{3})(\d{4})(\d{4})$/, '$1-$2-$3');
+    if(d.length === 10) return d.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1-$2-$3');
+  }
+  return v;
+}
+const safeName = n => n.replace(/[\\/:*?"<>|]/g, '_');
+
+// ===== IndexedDB (폴더 핸들 기억용) =====
+function idb(){ return new Promise((res,rej)=>{ const r=indexedDB.open('recruit-app',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+async function kvGet(k){ const d=await idb(); return new Promise((res,rej)=>{ const q=d.transaction('kv').objectStore('kv').get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }); }
+async function kvSet(k,v){ const d=await idb(); return new Promise((res,rej)=>{ const t=d.transaction('kv','readwrite'); t.objectStore('kv').put(v,k); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); }); }
+
+// ===== 폴더 열기 / 저장 =====
+function startMsg(t, err){ const m=$('#startMsg'); m.textContent=t; m.className = err ? 'err' : 'muted'; }
+async function init(){
+  let inFrame = false; try{ inFrame = window.self !== window.top; }catch(e){ inFrame = true; }
+  if(inFrame){
+    startMsg('미리보기 창 안에서는 폴더 접근이 막혀 있습니다.\n파일을 PC에 저장한 뒤, 파일을 Chrome 또는 Edge로 직접 여세요.', true);
+    $('#pickBtn').disabled = true; return;
+  }
+  if(!('showDirectoryPicker' in window)){
+    startMsg('이 브라우저는 폴더 저장을 지원하지 않습니다. PC의 Chrome 또는 Edge로 여세요.', true);
+    $('#pickBtn').disabled = true;
+  }
+  try{
+    const h = await kvGet('root');
+    if(h){ const b=$('#reopenBtn'); b.hidden=false; b.textContent = `이전 폴더 다시 열기: ${h.name}`; }
+  }catch(e){}
+}
+async function pick(){
+  startMsg('폴더 선택 창을 여는 중…');
+  try{
+    const h = await showDirectoryPicker({ mode:'readwrite', id:'recruit-app' });
+    startMsg('폴더 여는 중…');
+    try{ await kvSet('root', h); }catch(e){}
+    await openRoot(h);
+  }catch(e){ if(e.name === 'AbortError') startMsg('폴더 선택이 취소되었습니다.'); else startMsg('폴더 열기 실패 (' + e.name + '): ' + e.message + '\n바탕화면·문서 폴더 안에 새 폴더를 만들어 선택해 보세요.', true); }
+}
+async function reopen(){
+  try{
+    const h = await kvGet('root');
+    const o = { mode:'readwrite' };
+    if(await h.queryPermission(o) !== 'granted' && await h.requestPermission(o) !== 'granted'){ startMsg('폴더 권한이 거부되었습니다.', true); return; }
+    await openRoot(h);
+  }catch(e){ startMsg('폴더 열기 실패: ' + e.message + '\n"데이터 폴더 선택"으로 다시 지정하세요.', true); }
+}
+async function openRoot(h){
+  root = h;
+  try{
+    const fh = await h.getFileHandle('data.json');
+    const txt = await (await fh.getFile()).text();
+    D = Object.assign(empty(), JSON.parse(txt));
+    let fixed = 0;
+    [...D.applicants, ...D.clients].forEach(x => { const f = formatPhone(x.phone); if(f !== (x.phone ?? '') ) { x.phone = f; fixed++; } });
+    // 세션 시작 시점 백업
+    const b = await h.getFileHandle('data.bak.json', { create:true });
+    const w = await b.createWritable(); await w.write(txt); await w.close();
+  }catch(e){
+    if(e.name === 'NotFoundError'){ D = empty(); await persist(); }
+    else { startMsg('data.json 읽기 실패: ' + e.message + '\n파일을 덮어쓰지 않고 중단합니다.', true); root = null; return; }
+  }
+  if(typeof fixed !== 'undefined' && fixed) await persist();
+  $('#start').hidden = true; $('#app').hidden = false;
+  $('#folderName').textContent = '📁 ' + h.name;
+  render();
+}
+window.__openRoot = openRoot; // 테스트용
+
+let chain = Promise.resolve();
+function setSave(t, err){ const s=$('#saveState'); s.textContent=t; s.className = err ? 'err' : ''; }
+function persist(){
+  setSave('저장 중…');
+  const snapshot = JSON.stringify(D, null, 1);
+  chain = chain.then(async ()=>{
+    const fh = await root.getFileHandle('data.json', { create:true });
+    const w = await fh.createWritable(); await w.write(snapshot); await w.close();
+    setSave('저장됨 ' + new Date().toLocaleTimeString('ko-KR'));
+  }).catch(e=>{ console.error(e); setSave('저장 실패', true); alert('저장 실패: ' + e.message); });
+  return chain;
+}
+function commit(){ render(); return persist(); }
+
+// ===== 파일(서류) =====
+async function getDir(parts, create){ let d = root; for(const p of parts) d = await d.getDirectoryHandle(p, { create }); return d; }
+async function saveDoc(applicantId, file){
+  const dir = await getDir(['docs', applicantId], true);
+  const name = new Date().toISOString().slice(0,10).replace(/-/g,'') + '_' + uid().slice(-4) + '_' + safeName(file.name);
+  const fh = await dir.getFileHandle(name, { create:true });
+  const w = await fh.createWritable(); await w.write(file); await w.close();
+  return `docs/${applicantId}/${name}`;
+}
+async function openDoc(docId){
+  const doc = byId(D.documents, docId); if(!doc) return;
+  const win = window.open('', '_blank');
+  try{
+    const parts = doc.path.split('/'); const fname = parts.pop();
+    const file = await (await (await getDir(parts, false)).getFileHandle(fname)).getFile();
+    const url = URL.createObjectURL(file);
+    if(win) win.location = url; else window.open(url, '_blank');
+  }catch(e){ if(win) win.close(); alert('파일을 열 수 없습니다: ' + e.message); }
+}
+async function removeDocFile(path){
+  try{ const parts = path.split('/'); const f = parts.pop(); await (await getDir(parts, false)).removeEntry(f); }catch(e){ console.warn(e); }
+}
+
+// ===== 렌더링 =====
+function goTab(t){ S.tab = t; render(); }
+function goto(tab, id){ S.tab = tab; S.sel[tab] = id; if(tab==='postings'){ S.f.status=''; S.f.client=''; S.f.q=''; } render(); }
+function select(id){ S.sel[S.tab] = id; renderItems(); renderDetail(); }
+function render(){
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
+  const n = expiring().filter(d => d.over).length;
+  $('#alertDot').innerHTML = n ? `<span class="dot">${n}</span>` : '';
+  const full = S.tab === 'dashboard' || S.tab === 'calendar';
+  $('main').classList.toggle('full', full);
+  if(full){ $('#list').innerHTML = ''; $('#detail').innerHTML = S.tab === 'dashboard' ? dashboard() : calendar(); return; }
+  renderList(); renderDetail();
+}
+function renderList(){
+  const a = $('#list');
+  if(S.tab === 'postings'){
+    a.innerHTML = `<div class="tools">
+      <button class="primary" onclick="editPosting()">+ 공고 등록</button>
+      <input placeholder="공고·고객사·근무지 검색" value="${esc(S.f.q)}" oninput="S.f.q=this.value;renderItems()">
+      <div class="row">
+        <select onchange="S.f.client=this.value;renderItems()"><option value="">전체 고객사</option>${D.clients.map(c=>`<option value="${c.id}" ${S.f.client===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
+        <select onchange="S.f.status=this.value;renderItems()"><option value="">전체 상태</option>${P_STATUS.map(s=>`<option ${S.f.status===s?'selected':''}>${s}</option>`).join('')}</select>
+      </div></div><ul class="items" id="items"></ul>`;
+  } else if(S.tab === 'applicants'){
+    a.innerHTML = `<div class="tools">
+      <button class="primary" onclick="editApplicant()">+ 지원자 등록</button>
+      <input placeholder="이름·연락처·자격증·지역 검색" value="${esc(S.aq)}" oninput="S.aq=this.value;renderItems()">
+      </div><ul class="items" id="items"></ul>`;
+  } else {
+    a.innerHTML = `<div class="tools">
+      <button class="primary" onclick="editClient()">+ 고객사 등록</button>
+      <input placeholder="고객사 검색" value="${esc(S.cq)}" oninput="S.cq=this.value;renderItems()">
+      </div><ul class="items" id="items"></ul>`;
+  }
+  renderItems();
+}
+function renderItems(){
+  const ul = $('#items'); if(!ul) return;
+  const sel = S.sel[S.tab];
+  let html = '';
+  if(S.tab === 'postings'){
+    const ps = D.postings
+      .filter(p => (!S.f.client || p.clientId === S.f.client) && (!S.f.status || p.status === S.f.status) && match(S.f.q, [p.title, clientName(p.clientId), p.location]))
+      .sort((x,y) => y.createdAt.localeCompare(x.createdAt));
+    html = ps.map(p => {
+      const apps = D.applications.filter(x => x.postingId === p.id);
+      const hired = apps.filter(x => x.status === '입사').length;
+      return `<li class="${p.id===sel?'on':''}" onclick="select('${p.id}')">
+        <div class="t"><span>${esc(p.title)}</span>${badge(p.status)}</div>
+        <div class="s">${esc(clientName(p.clientId))} · 입사 ${hired}/${esc(p.headcount||'-')} · 매칭 ${apps.length}</div></li>`;
+    }).join('');
+  } else if(S.tab === 'applicants'){
+    const as = D.applicants.filter(x => match(S.aq, [x.name, x.phone, x.certs, x.region, x.career])).sort((x,y) => y.createdAt.localeCompare(x.createdAt));
+    html = as.map(x => {
+      const n = D.applications.filter(a => a.applicantId === x.id).length;
+      return `<li class="${x.id===sel?'on':''}" onclick="select('${x.id}')">
+        <div class="t"><span>${esc(x.name)}</span><span class="muted" style="font-weight:400;font-size:12px">${esc(x.phone)}</span></div>
+        <div class="s">${[x.region, x.certs, `지원 ${n}건`].filter(Boolean).map(esc).join(' · ')}</div></li>`;
+    }).join('');
+  } else {
+    const cs = D.clients.filter(c => match(S.cq, [c.name, c.site, c.contact])).sort((x,y) => x.name.localeCompare(y.name,'ko'));
+    html = cs.map(c => {
+      const n = D.postings.filter(p => p.clientId === c.id && p.status === '진행').length;
+      return `<li class="${c.id===sel?'on':''}" onclick="select('${c.id}')">
+        <div class="t"><span>${esc(c.name)}</span></div>
+        <div class="s">${esc(c.site||'')} · 진행 공고 ${n}건</div></li>`;
+    }).join('');
+  }
+  ul.innerHTML = html || '<li class="empty">항목 없음</li>';
+}
+function renderDetail(){
+  const d = $('#detail'); const id = S.sel[S.tab];
+  if(S.tab === 'postings') d.innerHTML = postingDetail(byId(D.postings, id));
+  else if(S.tab === 'applicants') d.innerHTML = applicantDetail(byId(D.applicants, id));
+  else d.innerHTML = clientDetail(byId(D.clients, id));
+}
+const noSel = t => `<div class="empty-detail">왼쪽에서 ${t}을(를) 선택하세요.</div>`;
+
+function postingDetail(p){
+  if(!p) return noSel('공고');
+  const sch = D.schedules.filter(s => s.postingId === p.id).sort((a,b) => (a.datetime||'').localeCompare(b.datetime||''));
+  const apps = D.applications.filter(a => a.postingId === p.id);
+  const cols = STATUSES.map(st => {
+    const list = apps.filter(a => a.status === st);
+    return `<div class="col"><div class="ch">${st}<span class="muted">${list.length}</span></div>${list.map(a => {
+      const ap = byId(D.applicants, a.applicantId) || {};
+      return `<div class="card" onclick="editApplication('${a.id}')">
+        <b>${esc(ap.name)}</b> <span class="muted" style="font-size:12px">${esc(ap.phone)}</span>
+        ${a.interviewAt ? `<div class="m">면접 ${esc(dt(a.interviewAt))}</div>` : ''}
+        ${a.memo ? `<div class="m">${esc(a.memo)}</div>` : ''}
+        <select onclick="event.stopPropagation()" onchange="setStatus('${a.id}',this.value)">${STATUSES.map(s=>`<option ${s===a.status?'selected':''}>${s}</option>`).join('')}</select>
+      </div>`;
+    }).join('')}</div>`;
+  }).join('');
+  return `<div class="dh"><div><h2>${esc(p.title)} ${badge(p.status)}</h2>
+      <div class="sub"><a class="link" onclick="goto('clients','${p.clientId}')">${esc(clientName(p.clientId))}</a> · ${esc(p.type)} · ${esc(p.location||'근무지 미입력')}</div></div>
+      <div><button onclick="exportCsv('${p.id}')">엑셀 내보내기</button> <button onclick="editPosting('${p.id}')">수정</button></div></div>
+    <div class="info">
+      <div><b>모집 인원</b>${esc(p.headcount||'-')}명</div>
+      <div><b>급여·조건</b>${esc(p.pay||'-')}</div>
+      <div><b>입사 / 매칭</b>${apps.filter(a=>a.status==='입사').length} / ${apps.length}</div>
+      <div><b>등록일</b>${esc(day(p.createdAt))}</div>
+    </div>
+    ${p.memo ? `<div class="memo">${esc(p.memo)}</div>` : ''}
+    <h3>일정 <button class="sm" onclick="editSchedule(null,'${p.id}')">+ 일정</button></h3>
+    ${sch.length ? `<table><tr><th style="width:90px">구분</th><th style="width:170px">일시</th><th>메모</th></tr>
+      ${sch.map(s=>`<tr class="click" onclick="editSchedule('${s.id}')"><td>${badge(s.kind)}</td><td>${esc(dt(s.datetime))}</td><td>${esc(s.note)}</td></tr>`).join('')}</table>` : '<div class="muted">등록된 일정 없음</div>'}
+    <h3>매칭 지원자 (${apps.length}) <button class="sm" onclick="pickApplicants('${p.id}')">+ 지원자 매칭</button></h3>
+    <div class="kanban">${cols}</div>`;
+}
+
+function applicantDetail(x){
+  if(!x) return noSel('지원자');
+  const apps = D.applications.filter(a => a.applicantId === x.id).sort((a,b) => (b.updatedAt||'').localeCompare(a.updatedAt||''));
+  const docs = D.documents.filter(d => d.applicantId === x.id).sort((a,b) => b.addedAt.localeCompare(a.addedAt));
+  return `<div class="dh"><div><h2>${esc(x.name)}</h2><div class="sub">${esc(x.phone||'연락처 미입력')}</div></div>
+      <button onclick="editApplicant('${x.id}')">수정</button></div>
+    <div class="info">
+      <div><b>생년월일</b>${esc(x.birth||'-')}</div>
+      <div><b>희망 지역</b>${esc(x.region||'-')}</div>
+      <div><b>자격증</b>${esc(x.certs||'-')}</div>
+      <div><b>등록일</b>${esc(day(x.createdAt))}</div>
+    </div>
+    ${x.career ? `<h3>경력</h3><div class="memo" style="background:#fff;border-color:var(--line)">${esc(x.career)}</div>` : ''}
+    ${x.memo ? `<h3>특이사항</h3><div class="memo">${esc(x.memo)}</div>` : ''}
+    <h3>지원 이력 (${apps.length})</h3>
+    ${apps.length ? `<table><tr><th>고객사</th><th>공고</th><th>상태</th><th>면접</th><th>공고별 메모</th></tr>
+      ${apps.map(a => { const p = byId(D.postings, a.postingId) || {};
+        return `<tr class="click" onclick="editApplication('${a.id}')"><td>${esc(clientName(p.clientId))}</td>
+          <td><a class="link" onclick="event.stopPropagation();goto('postings','${p.id}')">${esc(p.title)}</a></td>
+          <td>${badge(a.status)}</td><td>${esc(dt(a.interviewAt))}</td><td>${esc(a.memo)}</td></tr>`; }).join('')}</table>` : '<div class="muted">공고 상세 화면에서 매칭하세요.</div>'}
+    <h3>서류 (${docs.length})</h3>
+    <div class="upload">
+      <select id="docKind">${DOC_KINDS.map(k=>`<option>${k}</option>`).join('')}</select>
+      <input type="file" id="docFile" multiple>
+      <label class="muted" style="font-size:12px">파기 예정일 <input type="date" id="docExpire"></label>
+      <button class="primary" onclick="addDocs('${x.id}')">첨부</button>
+    </div>
+    ${docs.length ? `<table><tr><th style="width:90px">종류</th><th>파일명</th><th style="width:100px">등록일</th><th style="width:110px">파기 예정일</th><th style="width:120px"></th></tr>
+      ${docs.map(d=>`<tr><td>${badge(d.kind)}</td><td>${esc(d.fileName)}</td><td>${esc(day(d.addedAt))}</td><td>${esc(d.expireAt||'-')}</td>
+        <td><button class="sm" onclick="openDoc('${d.id}')">열기</button> <button class="sm danger" onclick="delDoc('${d.id}')">삭제</button></td></tr>`).join('')}</table>` : '<div class="muted">첨부된 서류 없음</div>'}`;
+}
+
+function clientDetail(c){
+  if(!c) return noSel('고객사');
+  const ps = D.postings.filter(p => p.clientId === c.id).sort((a,b) => b.createdAt.localeCompare(a.createdAt));
+  return `<div class="dh"><div><h2>${esc(c.name)}</h2><div class="sub">${esc(c.site||'')}</div></div>
+      <button onclick="editClient('${c.id}')">수정</button></div>
+    <div class="info"><div><b>담당자</b>${esc(c.contact||'-')}</div><div><b>연락처</b>${esc(c.phone||'-')}</div></div>
+    ${c.memo ? `<div class="memo">${esc(c.memo)}</div>` : ''}
+    <h3>공고 (${ps.length}) <button class="sm" onclick="editPosting(null,'${c.id}')">+ 공고 등록</button></h3>
+    ${ps.length ? `<table><tr><th>공고</th><th>상태</th><th>인원</th><th>매칭</th><th>등록일</th></tr>
+      ${ps.map(p=>`<tr class="click" onclick="goto('postings','${p.id}')"><td>${esc(p.title)}</td><td>${badge(p.status)}</td><td>${esc(p.headcount||'-')}</td>
+        <td>${D.applications.filter(a=>a.postingId===p.id).length}</td><td>${esc(day(p.createdAt))}</td></tr>`).join('')}</table>` : '<div class="muted">공고 없음</div>'}`;
+}
+
+// ===== 폼 다이얼로그 =====
+function fieldHtml(v, fd){
+  const val = v[fd.key] ?? fd.def ?? '';
+  const req = fd.req ? 'required' : '';
+  let inp;
+  if(fd.type === 'textarea') inp = `<textarea name="${fd.key}" rows="${fd.rows||4}">${esc(val)}</textarea>`;
+  else if(fd.type === 'select') inp = `<select name="${fd.key}" ${req}>${fd.options.map(o => { const [ov,ol] = Array.isArray(o) ? o : [o,o]; return `<option value="${esc(ov)}" ${ov===val?'selected':''}>${esc(ol)}</option>`; }).join('')}</select>`;
+  else inp = `<input name="${fd.key}" type="${fd.type||'text'}" value="${esc(val)}" ${req} ${fd.ph?`placeholder="${esc(fd.ph)}"`:''}>`;
+  return `<label class="${fd.wide?'wide':''}"><span>${esc(fd.label)}${fd.req?' *':''}</span>${inp}</label>`;
+}
+function openForm(title, fields, values = {}, opts = {}){
+  return new Promise(res => {
+    const dlg = $('#dlg');
+    dlg.innerHTML = `<form><h3>${esc(title)}</h3>${opts.head||''}<div class="fields">${fields.map(f => fieldHtml(values, f)).join('')}</div>
+      <div class="btns"><button type="submit" class="primary">저장</button><button type="button" data-a="cancel">취소</button><span class="sp"></span>
+      ${opts.del ? `<button type="button" class="danger" data-a="del">${esc(opts.del)}</button>` : ''}</div></form>`;
+    const f = dlg.querySelector('form');
+    let done = false; const finish = r => { if(done) return; done = true; dlg.close(); res(r); };
+    f.onsubmit = e => { e.preventDefault(); const data = {}; fields.forEach(fd => { const v = f.elements[fd.key].value.trim(); data[fd.key] = fd.fmt === 'phone' ? formatPhone(v) : v; }); finish({ action:'save', data }); };
+    f.querySelector('[data-a=cancel]').onclick = () => finish(null);
+    const del = f.querySelector('[data-a=del]');
+    if(del) del.onclick = () => { if(confirm(opts.delConfirm || '삭제할까요?')) finish({ action:'delete' }); };
+    dlg.oncancel = () => finish(null);
+    dlg.showModal();
+    f.querySelector('input,textarea,select')?.focus();
+  });
+}
+
+// ===== 고객사 =====
+async function editClient(id){
+  const c = id ? byId(D.clients, id) : null;
+  const r = await openForm(c ? '고객사 수정' : '고객사 등록', [
+    { key:'name', label:'고객사명', req:true },
+    { key:'site', label:'사업장' },
+    { key:'contact', label:'담당자' },
+    { key:'phone', label:'연락처', fmt:'phone', ph:'숫자만 입력해도 됩니다' },
+    { key:'memo', label:'메모', type:'textarea', wide:true }
+  ], c || {}, c ? { del:'삭제', delConfirm:'고객사를 삭제할까요?' } : {});
+  if(!r) return null;
+  if(r.action === 'delete'){
+    if(D.postings.some(p => p.clientId === id)){ alert('이 고객사에 공고가 있어 삭제할 수 없습니다. 공고를 먼저 삭제하세요.'); return null; }
+    D.clients = D.clients.filter(x => x.id !== id); S.sel.clients = null; await commit(); return null;
+  }
+  if(c) Object.assign(c, r.data);
+  else { const n = { id:uid(), ...r.data, createdAt:now() }; D.clients.push(n); if(S.tab==='clients') S.sel.clients = n.id; id = n.id; }
+  await commit(); return id;
+}
+
+// ===== 공고 =====
+async function editPosting(id, presetClient){
+  const p = id ? byId(D.postings, id) : null;
+  if(!D.clients.length){
+    if(!confirm('등록된 고객사가 없습니다. 고객사를 먼저 등록할까요?')) return;
+    presetClient = await editClient(); if(!presetClient) return;
+  }
+  const r = await openForm(p ? '공고 수정' : '공고 등록', [
+    { key:'clientId', label:'고객사', type:'select', req:true, options: D.clients.slice().sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(c => [c.id, c.name]) },
+    { key:'title', label:'직무 / 공고명', req:true, ph:'예: 생산직 2교대' },
+    { key:'headcount', label:'모집 인원', type:'number' },
+    { key:'type', label:'근무 형태', type:'select', options:P_TYPES },
+    { key:'location', label:'근무지' },
+    { key:'pay', label:'급여·조건', ph:'예: 시급 10,320원 / 주휴' },
+    { key:'status', label:'상태', type:'select', options:P_STATUS },
+    { key:'memo', label:'특이사항 메모', type:'textarea', wide:true }
+  ], p || { clientId: presetClient || S.f.client || '' }, p ? { del:'공고 삭제', delConfirm:'공고와 매칭·일정이 함께 삭제됩니다. 삭제할까요?' } : {});
+  if(!r) return;
+  if(r.action === 'delete'){
+    D.postings = D.postings.filter(x => x.id !== id);
+    D.applications = D.applications.filter(x => x.postingId !== id);
+    D.schedules = D.schedules.filter(x => x.postingId !== id);
+    S.sel.postings = null; await commit(); return;
+  }
+  if(p) Object.assign(p, r.data);
+  else { const n = { id:uid(), ...r.data, createdAt:now() }; D.postings.push(n); S.tab='postings'; S.sel.postings = n.id; S.f.status=''; S.f.client=''; S.f.q=''; }
+  await commit();
+}
+
+// ===== 일정 =====
+async function editSchedule(id, postingId){
+  const s = id ? byId(D.schedules, id) : null;
+  const r = await openForm(s ? '일정 수정' : '일정 추가', [
+    { key:'kind', label:'구분', type:'select', options:SCH_KINDS },
+    { key:'datetime', label:'일시', type:'datetime-local', req:true },
+    { key:'note', label:'메모', wide:true }
+  ], s || {}, s ? { del:'삭제' } : {});
+  if(!r) return;
+  if(r.action === 'delete'){ D.schedules = D.schedules.filter(x => x.id !== id); await commit(); return; }
+  if(s) Object.assign(s, r.data); else D.schedules.push({ id:uid(), postingId, ...r.data });
+  await commit();
+}
+
+// ===== 지원자 =====
+async function editApplicant(id){
+  const x = id ? byId(D.applicants, id) : null;
+  const r = await openForm(x ? '지원자 수정' : '지원자 등록', [
+    { key:'name', label:'이름', req:true },
+    { key:'phone', label:'연락처', fmt:'phone', ph:'숫자만 입력해도 됩니다' },
+    { key:'birth', label:'생년월일', type:'date' },
+    { key:'region', label:'희망 지역' },
+    { key:'certs', label:'자격증', wide:true, ph:'예: 지게차, 위험물기능사' },
+    { key:'career', label:'경력', type:'textarea', wide:true, rows:3 },
+    { key:'memo', label:'특이사항 메모', type:'textarea', wide:true, rows:3 }
+  ], x || {}, x ? { del:'지원자 삭제', delConfirm:'지원자의 매칭 이력과 서류 파일이 모두 삭제됩니다. 삭제할까요?' } : {
+    head:'<div class="muted" style="font-size:12px;margin-bottom:10px">주민등록번호는 입력하지 마세요. 생년월일만 저장합니다.</div>' });
+  if(!r) return null;
+  if(r.action === 'delete'){
+    D.applicants = D.applicants.filter(a => a.id !== id);
+    D.applications = D.applications.filter(a => a.applicantId !== id);
+    D.documents = D.documents.filter(d => d.applicantId !== id);
+    try{ await (await root.getDirectoryHandle('docs')).removeEntry(id, { recursive:true }); }catch(e){}
+    S.sel.applicants = null; await commit(); return null;
+  }
+  if(x) Object.assign(x, r.data);
+  else { const n = { id:uid(), ...r.data, createdAt:now() }; D.applicants.push(n); if(S.tab==='applicants') S.sel.applicants = n.id; id = n.id; }
+  await commit(); return id;
+}
+
+// ===== 매칭(지원 건) =====
+function pickApplicants(postingId){
+  const p = byId(D.postings, postingId);
+  const taken = new Set(D.applications.filter(a => a.postingId === postingId).map(a => a.applicantId));
+  const pool = D.applicants.filter(a => !taken.has(a.id)).sort((a,b) => a.name.localeCompare(b.name,'ko'));
+  const dlg = $('#dlg');
+  dlg.innerHTML = `<form><h3>지원자 매칭 — ${esc(p.title)}</h3>
+    <input id="pq" placeholder="이름·연락처·자격증·지역 검색">
+    <div class="pick" id="plist">${pool.map(a => `<label data-s="${esc([a.name,a.phone,a.certs,a.region].join(' ').toLowerCase())}">
+      <input type="checkbox" value="${a.id}"><b>${esc(a.name)}</b><span class="muted">${esc(a.phone)} ${esc(a.region||'')} ${esc(a.certs||'')}</span></label>`).join('') || '<div class="empty">매칭 가능한 지원자 없음</div>'}</div>
+    <div class="btns"><button type="submit" class="primary">선택 매칭</button><button type="button" data-a="cancel">취소</button><span class="sp"></span>
+      <button type="button" data-a="new">+ 새 지원자 등록 후 매칭</button></div></form>`;
+  const f = dlg.querySelector('form');
+  f.querySelector('#pq').oninput = e => { const q = e.target.value.toLowerCase(); f.querySelectorAll('#plist label').forEach(l => l.hidden = q && !l.dataset.s.includes(q)); };
+  f.querySelector('[data-a=cancel]').onclick = () => dlg.close();
+  f.querySelector('[data-a=new]').onclick = async () => {
+    dlg.close();
+    const nid = await editApplicant();
+    if(nid){ addApplications(postingId, [nid]); await commit(); }
+  };
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const ids = [...f.querySelectorAll('#plist input:checked')].map(i => i.value);
+    dlg.close();
+    if(ids.length){ addApplications(postingId, ids); await commit(); }
+  };
+  dlg.showModal(); f.querySelector('#pq').focus();
+}
+function addApplications(postingId, ids){
+  ids.forEach(aid => { if(!D.applications.some(a => a.postingId === postingId && a.applicantId === aid))
+    D.applications.push({ id:uid(), postingId, applicantId:aid, status:'접수', interviewAt:'', memo:'', createdAt:now(), updatedAt:now() }); });
+}
+async function setStatus(id, st){ const a = byId(D.applications, id); a.status = st; a.updatedAt = now(); await commit(); }
+async function editApplication(id){
+  const a = byId(D.applications, id); if(!a) return;
+  const ap = byId(D.applicants, a.applicantId) || {}; const p = byId(D.postings, a.postingId) || {};
+  const r = await openForm(`${ap.name} — ${p.title}`, [
+    { key:'status', label:'진행 상태', type:'select', options:STATUSES },
+    { key:'interviewAt', label:'면접 일시', type:'datetime-local' },
+    { key:'memo', label:'이 공고 관련 특이사항', type:'textarea', wide:true }
+  ], a, { del:'매칭 해제', delConfirm:'이 공고에서 지원자 매칭을 해제할까요? (지원자 정보는 유지)',
+    head:`<div class="muted" style="font-size:12px;margin-bottom:10px">${esc(clientName(p.clientId))} · ${esc(ap.phone||'')}</div>` });
+  if(!r) return;
+  if(r.action === 'delete'){ D.applications = D.applications.filter(x => x.id !== id); await commit(); return; }
+  Object.assign(a, r.data, { updatedAt:now() }); await commit();
+}
+
+// ===== 서류 =====
+async function addDocs(applicantId){
+  const files = [...$('#docFile').files];
+  if(!files.length){ alert('파일을 선택하세요.'); return; }
+  const kind = $('#docKind').value, expireAt = $('#docExpire').value;
+  setSave('파일 저장 중…');
+  try{
+    for(const file of files){
+      const path = await saveDoc(applicantId, file);
+      D.documents.push({ id:uid(), applicantId, kind, fileName:file.name, path, addedAt:now(), expireAt });
+    }
+  }catch(e){ alert('파일 저장 실패: ' + e.message); }
+  await commit();
+}
+async function delDoc(id){
+  const d = byId(D.documents, id);
+  if(!d || !confirm(`"${d.fileName}" 파일을 삭제할까요? 폴더에서도 지워집니다.`)) return;
+  await removeDocFile(d.path);
+  D.documents = D.documents.filter(x => x.id !== id);
+  await commit();
+}
+
+// ===== 2차: 대시보드 / 캘린더 / 내보내기 / 파기 알림 =====
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
+
+function events(){
+  const ev = [];
+  D.schedules.forEach(s => { const p = byId(D.postings, s.postingId); if(p && s.datetime)
+    ev.push({ at:s.datetime, kind:s.kind, postingId:p.id, title:p.title, client:clientName(p.clientId), who:s.note || '' }); });
+  D.applications.forEach(a => { if(!a.interviewAt || CLOSED.includes(a.status)) return;
+    const p = byId(D.postings, a.postingId), ap = byId(D.applicants, a.applicantId);
+    if(p && ap) ev.push({ at:a.interviewAt, kind:'면접', postingId:p.id, title:p.title, client:clientName(p.clientId), who:ap.name, appId:a.id }); });
+  return ev.sort((x,y) => x.at.localeCompare(y.at));
+}
+function expiring(){
+  const t = ymd(new Date()), soon = addDays(7);
+  return D.documents.filter(d => d.expireAt && d.expireAt <= soon)
+    .map(d => ({ ...d, over: d.expireAt <= t })).sort((a,b) => a.expireAt.localeCompare(b.expireAt));
+}
+function evClick(e){ return e.appId ? `editApplication('${e.appId}')` : `goto('postings','${e.postingId}')`; }
+
+function dashboard(){
+  const today = ymd(new Date()), end = addDays(7);
+  const up = events().filter(e => { const d = e.at.slice(0,10); return d >= today && d < end; });
+  const exp = expiring();
+  const ps = D.postings.filter(p => p.status === '진행').sort((a,b) => clientName(a.clientId).localeCompare(clientName(b.clientId),'ko') || a.title.localeCompare(b.title,'ko'));
+  const expHtml = exp.length ? `<div class="panel alertp"><h3>서류 파기 알림 (${exp.length})</h3>
+    <table><tr><th style="width:90px">구분</th><th style="width:110px">파기 예정일</th><th>지원자</th><th>종류</th><th>파일명</th><th style="width:120px"></th></tr>
+    ${exp.map(d => { const ap = byId(D.applicants, d.applicantId) || {};
+      return `<tr><td>${badge(d.over ? '파기대상' : '7일내')}</td><td>${esc(d.expireAt)}</td>
+        <td><a class="link" onclick="goto('applicants','${d.applicantId}')">${esc(ap.name)}</a></td><td>${esc(d.kind)}</td><td>${esc(d.fileName)}</td>
+        <td><button class="sm" onclick="openDoc('${d.id}')">열기</button> <button class="sm danger" onclick="delDoc('${d.id}')">삭제</button></td></tr>`; }).join('')}</table></div>` : '';
+  return `<div class="dh"><h2>대시보드</h2><button onclick="exportCsv()">엑셀 내보내기 (전체 지원 현황)</button></div><div style="height:16px"></div>
+    ${expHtml}
+    <div class="panel"><h3>오늘부터 7일 일정 (${up.length})</h3>
+    ${up.length ? `<table><tr><th style="width:160px">일시</th><th style="width:80px">구분</th><th>고객사</th><th>공고</th><th>지원자 / 메모</th></tr>
+      ${up.map(e => `<tr class="click" onclick="${evClick(e)}"><td>${esc(dt(e.at))}</td><td>${badge(e.kind)}</td><td>${esc(e.client)}</td><td>${esc(e.title)}</td><td>${esc(e.who)}</td></tr>`).join('')}</table>` : '<div class="muted">예정된 일정 없음</div>'}</div>
+    <div class="panel"><h3>진행 공고 현황 (${ps.length})</h3>
+    ${ps.length ? `<table><tr><th>고객사</th><th>공고</th><th class="num">인원</th><th class="num">입사</th><th>달성률</th>${STATUSES.map(s => `<th class="num">${s}</th>`).join('')}</tr>
+      ${ps.map(p => { const apps = D.applications.filter(a => a.postingId === p.id); const hired = apps.filter(a => a.status === '입사').length;
+        const hc = Number(p.headcount) || 0; const pct = hc ? Math.min(100, Math.round(hired / hc * 100)) : 0;
+        return `<tr class="click" onclick="goto('postings','${p.id}')"><td>${esc(clientName(p.clientId))}</td><td>${esc(p.title)}</td>
+          <td class="num">${hc || '-'}</td><td class="num">${hired}</td>
+          <td><div style="display:flex;gap:6px;align-items:center"><div class="bar" style="flex:1"><i style="width:${pct}%"></i></div><span class="muted" style="font-size:12px">${hc ? pct + '%' : '-'}</span></div></td>
+          ${STATUSES.map(s => { const n = apps.filter(a => a.status === s).length; return `<td class="num ${n ? '' : 'muted'}">${n}</td>`; }).join('')}</tr>`; }).join('')}</table>` : '<div class="muted">진행 중인 공고 없음</div>'}</div>`;
+}
+
+function calMove(n){ if(n === 0){ const d = new Date(); S.cal = { y:d.getFullYear(), m:d.getMonth() }; } else { const d = new Date(S.cal.y, S.cal.m + n, 1); S.cal = { y:d.getFullYear(), m:d.getMonth() }; } render(); }
+function calendar(){
+  const { y, m } = S.cal; const first = new Date(y, m, 1); const days = new Date(y, m + 1, 0).getDate();
+  const weeks = Math.ceil((first.getDay() + days) / 7); const today = ymd(new Date());
+  const map = {}; events().forEach(e => (map[e.at.slice(0,10)] ??= []).push(e));
+  let cells = '';
+  for(let i = 0; i < weeks * 7; i++){
+    const d = new Date(y, m, 1 - first.getDay() + i); const key = ymd(d);
+    const cls = ['c', d.getMonth() !== m ? 'out' : '', key === today ? 'today' : '', d.getDay() === 0 ? 'sun' : '', d.getDay() === 6 ? 'sat' : ''].join(' ');
+    cells += `<div class="${cls}"><span class="n">${d.getDate()}</span>${(map[key] || []).map(e => {
+      const label = `${e.at.slice(11,16)} ${e.kind} · ${e.kind === '면접' && e.appId ? e.who + ' · ' : ''}${e.client} ${e.title}`;
+      return `<span class="ev k-${esc(e.kind)}" title="${esc(label + (e.who && !e.appId ? ' / ' + e.who : ''))}" onclick="${evClick(e)}">${esc(label)}</span>`; }).join('')}</div>`;
+  }
+  return `<div class="calh"><button onclick="calMove(-1)">◀</button><h2>${y}년 ${m + 1}월</h2><button onclick="calMove(1)">▶</button><button onclick="calMove(0)">오늘</button>
+    <span class="muted" style="margin-left:auto;font-size:12px">공고 일정 + 지원자 면접 일시 (불합격·중도이탈 제외)</span></div>
+    <div class="cal">${['일','월','화','수','목','금','토'].map(w => `<div class="wd">${w}</div>`).join('')}${cells}</div>`;
+}
+
+async function exportCsv(postingId){
+  const order = s => STATUSES.indexOf(s);
+  const apps = D.applications.filter(a => !postingId || a.postingId === postingId).map(a => ({ a, p: byId(D.postings, a.postingId) || {}, ap: byId(D.applicants, a.applicantId) || {} }))
+    .sort((x,y) => clientName(x.p.clientId).localeCompare(clientName(y.p.clientId),'ko') || (x.p.title||'').localeCompare(y.p.title||'','ko') || order(x.a.status) - order(y.a.status));
+  const rows = [['고객사','공고','근무형태','공고상태','모집인원','지원자','연락처','생년월일','희망지역','자격증','진행상태','면접일시','공고별메모','지원자메모','매칭일','최종수정일']];
+  apps.forEach(({a,p,ap}) => rows.push([clientName(p.clientId), p.title, p.type, p.status, p.headcount, ap.name, ap.phone, ap.birth, ap.region, ap.certs,
+    a.status, dt(a.interviewAt), a.memo, ap.memo, day(a.createdAt), day(a.updatedAt)]));
+  const cell = v => { v = String(v ?? ''); if(/^[=+\-@]/.test(v)) v = ' ' + v; return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; };
+  const csv = '﻿' + rows.map(r => r.map(cell).join(',')).join('\r\n');
+  const name = `지원현황_${postingId ? safeName(byId(D.postings, postingId)?.title || '공고') : '전체'}_${ymd(new Date()).replace(/-/g,'')}.csv`;
+  const blob = new Blob([csv], { type:'text/csv;charset=utf-8' });
+  if('showSaveFilePicker' in window){
+    try{
+      const fh = await showSaveFilePicker({ suggestedName:name, types:[{ description:'CSV (엑셀)', accept:{ 'text/csv':['.csv'] } }] });
+      const w = await fh.createWritable(); await w.write(blob); await w.close();
+      setSave('내보내기 완료: ' + fh.name); return;
+    }catch(e){ if(e.name === 'AbortError') return; console.warn(e); }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 3000);
+}
+
+init();
+</script>
+</body>
+</html>
