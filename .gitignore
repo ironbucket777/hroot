@@ -1,0 +1,7 @@
+# 실제 인사 데이터가 저장소에 올라가지 않도록 차단
+data.json
+data.bak.json
+*.xlsx
+*.xls
+*.csv
+staff-data/

@@ -1,0 +1,16 @@
+{
+  "name": "HRoot · 파견 인력 운영",
+  "short_name": "HRoot",
+  "description": "HR이 있어야, 회사가 있다 — 파견 인력 채용·계약·서류·근속 관리 HRMS",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f3ed",
+  "theme_color": "#2c3530",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
