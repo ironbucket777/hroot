@@ -320,11 +320,11 @@ dialog.cmdk{width:min(680px,94vw);margin-top:12vh;padding:0;overflow:hidden;back
 .tlr .lb b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tlr .lb small{font-size:11.5px;color:var(--sub)}
 .track{position:relative;height:24px;background:var(--soft);border-radius:12px}
-.seg{position:absolute;top:5px;height:14px;border-radius:7px;min-width:6px;cursor:default}
-.seg.apply{background:color-mix(in srgb,var(--pri) 22%,transparent)}
-.seg.work{background:var(--pri)}
-.seg.work.left{background:color-mix(in srgb,var(--pri) 55%,var(--sub))}
-.seg .tx{position:absolute;left:8px;top:-1px;font-size:10.5px;line-height:16px;color:var(--on-pri);white-space:nowrap;font-weight:600}
+.tseg{position:absolute;top:5px;height:14px;border-radius:7px;min-width:6px;cursor:default}
+.tseg.apply{background:color-mix(in srgb,var(--pri) 22%,transparent)}
+.tseg.work{background:var(--pri)}
+.tseg.work.left{background:color-mix(in srgb,var(--pri) 55%,var(--sub))}
+.tseg .tx{position:absolute;left:8px;top:-1px;font-size:10.5px;line-height:16px;color:var(--on-pri);white-space:nowrap;font-weight:600}
 .mk{position:absolute;top:50%;width:11px;height:11px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid var(--panel);background:#a8701c}
 .mk.out{background:var(--danger)}
 .axis{position:relative;height:20px;margin-left:204px;font-size:11px;color:var(--faint)}
@@ -342,6 +342,28 @@ dialog.cmdk{width:min(680px,94vw);margin-top:12vh;padding:0;overflow:hidden;back
 .rv tr.off td{opacity:.45}
 .b-휴직{--c:#b0587e}
 .b-계약만료{--c:#5a7fa8}
+
+/* 재직자·계약·서류 */
+.dd{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:5px;margin-left:4px;background:var(--chip);color:var(--sub)}
+.dd.red{background:color-mix(in srgb,var(--danger) 15%,transparent);color:var(--danger)}
+.dd.amber{background:color-mix(in srgb,#a8701c 16%,transparent);color:#a8701c}
+[data-theme="dark"] .dd.amber{color:#e0b060}
+.hrbox{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.hrbox .hh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.hrbox .hh b{font-size:14px}
+.hstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.hstats div{background:var(--soft);border:1px solid var(--line-2);border-radius:10px;padding:10px 12px;font-weight:600}
+.hstats small{display:block;font-size:11px;color:var(--sub);font-weight:500;margin-bottom:3px}
+.dchips{display:flex;flex-wrap:wrap;gap:6px}
+.dchip{font-size:12px;padding:4px 10px;border-radius:999px;border:1px dashed var(--faint);background:transparent;color:var(--sub);font-weight:500}
+.dchip.on{border:1px solid transparent;background:color-mix(in srgb,var(--pri) 14%,transparent);color:var(--pri)}
+.dchip.na{border-style:solid;border-color:var(--line);color:var(--faint);text-decoration:line-through}
+.dchip:hover{border-color:var(--pri)}
+.ctr{display:grid;grid-template-columns:54px 190px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line-2)}
+.ctr .sq{font-weight:700}
+.sub-t{font-size:12px;font-weight:600;color:var(--sub);margin:14px 0 6px}
+.prog{display:flex;align-items:center;gap:8px}
+.prog .bar{flex:1;min-width:50px}
 </style>
 </head>
 <body>
@@ -366,6 +388,8 @@ dialog.cmdk{width:min(680px,94vw);margin-top:12vh;padding:0;overflow:hidden;back
     <button class="nv" data-tab="calendar" data-ic="cal" onclick="goTab('calendar')"><span>캘린더</span></button>
     <button class="nv" data-tab="postings" data-ic="post" onclick="goTab('postings')"><span>공고</span></button>
     <button class="nv" data-tab="applicants" data-ic="user" onclick="goTab('applicants')"><span>지원자</span></button>
+    <div class="sec">인사 관리</div>
+    <button class="nv" data-tab="staff" data-ic="user" onclick="goTab('staff')"><span>재직자</span><em id="staffDot" hidden></em></button>
     <div class="sec">인사 분석</div>
     <button class="nv" data-tab="analytics" data-ic="chart" onclick="goTab('analytics')"><span>실적 분석</span></button>
     <div class="sec">거래처</div>
@@ -413,6 +437,7 @@ const S = {
   sub: { postings:'apps', applicants:'overview', clients:'postings', panel:'overview' },
   docCat: '',
   panel: null,
+  st: { q:'', client:'', f:'' },
   an: { year: String(new Date().getFullYear()), client: '' }
 };
 function empty(){ return { version:1, clients:[], postings:[], schedules:[], applicants:[], applications:[], documents:[] }; }
@@ -584,10 +609,12 @@ function render(){
   closeMenus();
   document.querySelectorAll('.nv').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
   const n = expiring().filter(d => d.over).length; const dot = $('#alertDot'); dot.textContent = n; dot.hidden = !n;
+  const hn = hrAlerts().filter(x => x.days <= 30).length; const sd = $('#staffDot'); sd.textContent = hn; sd.hidden = !hn;
   const id = S.sel[S.tab]; let html;
   if(S.tab === 'dashboard') html = dashboard();
   else if(S.tab === 'calendar') html = calendar();
   else if(S.tab === 'analytics') html = analytics();
+  else if(S.tab === 'staff') html = staffList();
   else if(S.tab === 'postings'){ const p = byId(D.postings, id); html = p ? postingDetail(p) : postingList(); }
   else if(S.tab === 'applicants'){ const x = byId(D.applicants, id); html = x ? applicantDetail(x) : applicantList(); }
   else { const c = byId(D.clients, id); html = c ? clientDetail(c) : clientList(); }
@@ -596,7 +623,7 @@ function render(){
 }
 function refreshRows(){
   const t = $('#rows'); if(!t) return;
-  t.innerHTML = S.tab === 'postings' ? postingRows() : S.tab === 'applicants' ? applicantRows() : clientRows();
+  t.innerHTML = S.tab === 'postings' ? postingRows() : S.tab === 'applicants' ? applicantRows() : S.tab === 'staff' ? staffRows() : clientRows();
 }
 
 // --- 공통 조각
@@ -713,13 +740,15 @@ function applicantDetail(x){
 
 function applicantTabs(x){
   const na = D.applications.filter(a => a.applicantId === x.id).length, nd = D.documents.filter(d => d.applicantId === x.id).length;
-  return [['overview', '개요'], ['timeline', '근속 타임라인'], ['apps', `지원 이력 ${cnt(na)}`], ['docs', `서류 ${cnt(nd)}`]];
+  const hired = D.applications.some(a => a.applicantId === x.id && a.hiredAt);
+  return [['overview', '개요'], ...(hired ? [['hr', '계약·서류']] : []), ['timeline', '근속 타임라인'], ['apps', `지원 이력 ${cnt(na)}`], ['docs', `파일 ${cnt(nd)}`]];
 }
 function applicantBody(x, sub){
   const apps = D.applications.filter(a => a.applicantId === x.id).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
   const docs = D.documents.filter(d => d.applicantId === x.id).sort((a, b) => b.addedAt.localeCompare(a.addedAt));
   let body;
   if(sub === 'timeline') return tenureTimeline(x);
+  if(sub === 'hr') return hrView(x);
   if(sub === 'apps'){
     body = apps.length ? `<table class="tbl boxed"><thead><tr><th>고객사</th><th>공고</th><th>상태</th><th>면접</th><th>공고별 메모</th><th>수정일</th></tr></thead><tbody>
       ${apps.map(a => { const p = byId(D.postings, a.postingId) || {};
@@ -782,7 +811,7 @@ function clientDetail(c){
 }
 
 // ===== 오른쪽 상세 패널 =====
-function openPanel(type, id, appId){ S.panel = { type, id, appId: appId || null }; S.sub.panel = 'overview'; S.docCat = ''; render(); $('#panel').scrollTop = 0; }
+function openPanel(type, id, appId, sub){ S.panel = { type, id, appId: appId || null }; S.sub.panel = sub || 'overview'; S.docCat = ''; render(); $('#panel').scrollTop = 0; }
 function closePanel(){ S.panel = null; render(); }
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && S.panel && !$('#dlg').open && !$('#cmdk')?.open) closePanel(); });
 function renderPanel(){
@@ -810,9 +839,7 @@ function applicantPanel(x, appId){
         <label><span>면접 일시</span><input type="datetime-local" value="${esc(a.interviewAt || '')}" onchange="setAppField('${a.id}','interviewAt',this.value)"></label>
         ${hired ? `<label><span>입사일</span><input type="date" value="${esc(a.hiredAt || '')}" onchange="setAppField('${a.id}','hiredAt',this.value)"></label>
         <label><span>퇴사일</span><input type="date" value="${esc(a.leftAt || '')}" onchange="setAppField('${a.id}','leftAt',this.value)"></label>
-        <label><span>퇴사 사유</span><input value="${esc(a.leftReason || '')}" onchange="setAppField('${a.id}','leftReason',this.value.trim())"></label>
-        <label><span>계약 종료일</span><input type="date" value="${esc(a.contractEnd || '')}" onchange="setAppField('${a.id}','contractEnd',this.value)"></label>
-        <label class="wide" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" style="width:auto" ${a.onLeave ? 'checked' : ''} onchange="setAppField('${a.id}','onLeave',this.checked)"><span>휴직 중 (육아휴직·출산전후휴가 등, 재직으로 집계)</span></label>` : ''}
+        <label class="wide"><span>퇴사 사유</span><input value="${esc(a.leftReason || '')}" placeholder="계약만료는 중도퇴사에서 제외" onchange="setAppField('${a.id}','leftReason',this.value.trim())"></label>` : ''}
         <label class="wide"><span>이 공고 관련 메모</span><textarea rows="2" onchange="setAppField('${a.id}','memo',this.value.trim())">${esc(a.memo || '')}</textarea></label>
       </div></div>`;
   }
@@ -1096,7 +1123,7 @@ function dashboard(){
   const tiles = [
     ['post', '진행 공고', ps.length, `전체 공고 ${D.postings.length}건`, ''],
     ['cal', '7일 내 일정', up.length, `면접 ${up.filter(e => e.kind === '면접').length}건`, ''],
-    ['user', '진행 중 지원자', active, `면접 단계 ${D.applications.filter(a => a.status === '면접').length}명`, ''],
+    ['user', '재직 인원', activeHires().length, `휴직 ${activeHires().filter(a => a.onLeave).length}명 · 진행 중 지원자 ${active}명`, ''],
     ['file', '파기 대상 서류', over, `7일 내 예정 ${exp.length - over}건`, over ? 'alert' : '']
   ].map(([i, l, v, s, c]) => `<div class="tile ${c}"><div class="tl">${ic(i)}${l}</div><div class="tv">${v}</div><div class="ts">${s}</div></div>`).join('');
   const table = ps.length ? `<table class="tbl dtbl"><thead><tr><th>공고 / 고객사</th><th class="num">인원</th><th>입사 달성</th>${STATUSES.map(s => `<th class="num">${s}</th>`).join('')}</tr></thead><tbody>
@@ -1106,7 +1133,10 @@ function dashboard(){
         <td style="min-width:110px"><div style="display:flex;gap:8px;align-items:center"><div class="bar" style="flex:1"><i style="width:${pct}%"></i></div><span class="muted" style="font-size:12px;min-width:30px">${hc ? pct + '%' : '-'}</span></div></td>
         ${STATUSES.map(s => { const n = apps.filter(a => a.status === s).length; return `<td class="num ${n ? '' : 'muted'}">${n}</td>`; }).join('')}</tr>`; }).join('')}</tbody></table>`
     : '<div class="empty">진행 중인 공고가 없습니다</div>';
-  const attention = exp.length ? exp.map(d => { const ap = byId(D.applicants, d.applicantId) || {};
+  const hra = hrAlerts().slice(0, 8);
+  const hrHtml = hra.map(x => `<div class="att">${ini(x.ap.name)}<div style="flex:1;min-width:0"><div class="ut"><a class="link" onclick="openPanel('applicant','${x.ap.id}','${x.a.id}','hr')">${esc(x.ap.name)}</a><span class="muted" style="font-weight:400">${esc(x.kind)}</span></div>
+    <div class="us">${esc(x.date)}${ddBadge(x.date, 60, 30)} · ${esc(clientName((byId(D.postings, x.a.postingId) || {}).clientId))}</div></div></div>`).join('');
+  const attention = (hra.length || exp.length) ? hrHtml + exp.map(d => { const ap = byId(D.applicants, d.applicantId) || {};
     return `<div class="att">${ini(ap.name)}<div style="flex:1;min-width:0"><div class="ut"><a class="link" onclick="openPanel('applicant','${d.applicantId}')">${esc(ap.name)}</a><span class="muted" style="font-weight:400">${esc(d.kind)}</span></div>
       <div class="us">${badge(d.over ? '파기대상' : '7일내')} ${esc(d.expireAt)} · ${esc(d.fileName)}</div>
       <div style="margin-top:8px;display:flex;gap:6px"><button class="sm" onclick="openDoc('${d.id}')">열기</button><button class="sm danger" onclick="delDoc('${d.id}')">삭제</button></div></div></div>`; }).join('')
@@ -1121,7 +1151,7 @@ function dashboard(){
     <div class="dgrid">
       <div class="card"><div class="card-h"><div><h2>진행 공고 현황</h2><p>모집 인원 대비 입사, 상태별 인원</p></div></div><div class="card-b" style="overflow-x:auto;padding:12px 0 6px">${table}</div></div>
       <div>
-        <div class="card"><div class="card-h"><div><h2>확인 필요</h2><p>서류 파기 예정일 도래</p></div>${exp.length ? `<span class="badge b-면접" style="margin-left:auto">${exp.length}건</span>` : ''}</div><div class="card-b">${attention}</div></div>
+        <div class="card"><div class="card-h"><div><h2>확인 필요</h2><p>계약 종료 · 파견 2년 도래 · 복직 · 서류 파기</p></div>${hra.length + exp.length ? `<span class="badge b-면접" style="margin-left:auto">${hra.length + exp.length}건</span>` : ''}</div><div class="card-b">${attention}</div></div>
         <div class="card"><div class="card-h"><div><h2>다가오는 일정</h2><p>오늘부터 7일</p></div><a class="link" style="margin-left:auto;font-size:12px" onclick="goTab('calendar')">캘린더 보기</a></div><div class="card-b">${upcoming}</div></div>
       </div>
     </div>`;
@@ -1374,6 +1404,116 @@ function bulkImport(postingId){
   dlg.showModal();
 }
 
+// ===== 재직자·계약·서류·휴직 =====
+const ENTRY_DOCS = ['이력서','등본','통장사본','서약서','오리엔테이션','개인정보 동의','안전교육','여성 야간근로 동의'];
+const CONTRACT_DOCS = ['개별계약','파견통지서','근로계약','취업고지서','연장합의서'];
+const LEAVE_TYPES = ['육아휴직','출산전후휴가','병가','기타 휴직'];
+const minusDay = d => { const x = new Date(d + 'T00:00'); x.setDate(x.getDate() - 1); return ymd(x); };
+const plusDay = d => { const x = new Date(d + 'T00:00'); x.setDate(x.getDate() + 1); return ymd(x); };
+const daysTo = d => Math.round((new Date(d + 'T00:00') - new Date(ymd(new Date()) + 'T00:00')) / 864e5);
+const dispatchLimit = a => a.hiredAt ? minusDay(addMonths(a.hiredAt, 24)) : '';
+const ddBadge = (d, warn = 90, red = 30) => { if(!d) return ''; const n = daysTo(d); return `<span class="dd ${n <= red ? 'red' : n <= warn ? 'amber' : ''}">${n < 0 ? '경과 ' + (-n) + '일' : n === 0 ? 'D-day' : 'D-' + n}</span>`; };
+function contractsOf(a){
+  if(a.contracts && a.contracts.length) return a.contracts.slice().sort((x, y) => x.seq - y.seq);
+  return a.hiredAt ? [{ seq:1, start:a.hiredAt, end:a.contractEnd || '', docs:{} }] : [];
+}
+const curContract = a => { const c = contractsOf(a); return c[c.length - 1]; };
+const ensureContracts = a => { if(!a.contracts || !a.contracts.length) a.contracts = contractsOf(a).map(c => ({ ...c, docs: { ...(c.docs || {}) } })); return a.contracts; };
+const reqDocs = seq => CONTRACT_DOCS.filter(d => d !== '연장합의서' || seq >= 2);
+function docProgress(a){
+  const e = ENTRY_DOCS.filter(d => (a.docs || {})[d] !== 'na'); const c = curContract(a); const cd = c ? reqDocs(c.seq) : [];
+  const done = e.filter(d => (a.docs || {})[d] === true).length + cd.filter(d => (c.docs || {})[d] === true).length;
+  return { done, total: e.length + cd.length };
+}
+const activeHires = () => D.applications.filter(a => a.hiredAt && !a.leftAt);
+function hrAlerts(){
+  const out = [];
+  activeHires().forEach(a => {
+    const ap = byId(D.applicants, a.applicantId); if(!ap) return; const c = curContract(a); const lim = dispatchLimit(a);
+    if(c && c.end){ const n = daysTo(c.end); if(n <= 30) out.push({ a, ap, kind:'계약 종료', date:c.end, days:n }); }
+    if(lim){ const n = daysTo(lim); if(n <= 90) out.push({ a, ap, kind:'파견 2년 도래', date:lim, days:n }); }
+    if(a.onLeave && a.leaveEnd){ const n = daysTo(a.leaveEnd); if(n <= 30) out.push({ a, ap, kind:'복직 예정', date:a.leaveEnd, days:n }); }
+  });
+  return out.sort((x, y) => x.days - y.days);
+}
+function staffList(){
+  const hs = activeHires(); const onl = hs.filter(a => a.onLeave).length;
+  const segs = [['', '전체'], ['ct', '계약 종료 30일 내'], ['lim', '2년 도래 90일 내'], ['doc', '서류 미비'], ['leave', '휴직']];
+  return pageHead('재직자', `재직 ${hs.length - onl}명 · 휴직 ${onl}명 · 파견 인력 명부`, `<button onclick="ledgerImport()">${ic('import')}인사대장 가져오기</button>`) +
+    `<div class="card"><div class="toolbar">
+      <div class="search">${ic('search')}<input placeholder="이름·고객사·직무 검색" value="${esc(S.st.q)}" oninput="S.st.q=this.value;refreshRows()"></div>
+      <select class="sel" onchange="S.st.client=this.value;refreshRows()"><option value="">전체 고객사</option>${D.clients.slice().sort((a, b) => a.name.localeCompare(b.name, 'ko')).map(c => `<option value="${c.id}" ${S.st.client === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+      <span class="sp"></span><div class="seg">${segs.map(([k, l]) => `<button class="${S.st.f === k ? 'on' : ''}" onclick="S.st.f='${k}';render()">${l}</button>`).join('')}</div></div>
+    <table class="tbl"><thead><tr><th>이름</th><th>고객사 · 직무</th><th>입사일</th><th>근속</th><th>현재 계약</th><th>파견 2년 도래</th><th>서류</th><th>상태</th></tr></thead><tbody id="rows">${staffRows()}</tbody></table></div>`;
+}
+function staffRows(){
+  const rows = activeHires().map(a => ({ a, ap: byId(D.applicants, a.applicantId) || {}, p: byId(D.postings, a.postingId) || {} }))
+    .filter(r => (!S.st.client || r.p.clientId === S.st.client) && match(S.st.q, [r.ap.name, clientName(r.p.clientId), r.p.title]))
+    .filter(r => { const c = curContract(r.a), lim = dispatchLimit(r.a), dp = docProgress(r.a);
+      return !S.st.f || (S.st.f === 'ct' && c && c.end && daysTo(c.end) <= 30) || (S.st.f === 'lim' && lim && daysTo(lim) <= 90) || (S.st.f === 'doc' && dp.done < dp.total) || (S.st.f === 'leave' && r.a.onLeave); })
+    .sort((x, y) => (dispatchLimit(x.a) || '9').localeCompare(dispatchLimit(y.a) || '9'));
+  if(!rows.length) return `<tr><td colspan="8" class="empty">해당하는 재직자가 없습니다</td></tr>`;
+  return rows.map(({ a, ap, p }) => { const c = curContract(a), lim = dispatchLimit(a), dp = docProgress(a);
+    return `<tr class="click ${S.panel?.appId === a.id ? 'on' : ''}" onclick="openPanel('applicant','${ap.id}','${a.id}','hr')"><td><div class="who">${ini(ap.name)}<b>${esc(ap.name)}</b></div></td>
+      <td>${esc(clientName(p.clientId))}<div class="muted" style="font-size:12px">${esc(p.title || '')}</div></td><td class="muted">${esc(a.hiredAt)}</td><td>${esc(tenureCore(a).replace('재직 ', ''))}</td>
+      <td>${c ? `${c.seq}차 <span class="muted">~${esc(c.end || '미정')}</span>${c.end ? ddBadge(c.end, 60, 30) : ''}` : '-'}</td>
+      <td>${esc(lim)}${ddBadge(lim)}</td>
+      <td><div class="prog"><div class="bar"><i style="width:${dp.total ? Math.round(dp.done / dp.total * 100) : 0}%"></i></div><span class="muted" style="font-size:12px">${dp.done}/${dp.total}</span></div></td>
+      <td>${a.onLeave ? badge('휴직') : badge('재직')}</td></tr>`; }).join('');
+}
+function hrView(x){
+  const hires = D.applications.filter(a => a.applicantId === x.id && a.hiredAt).sort((a, b) => (a.leftAt ? 1 : 0) - (b.leftAt ? 1 : 0) || b.hiredAt.localeCompare(a.hiredAt));
+  if(!hires.length) return '<div class="empty">입사 기록이 없습니다</div>';
+  return hires.map(a => {
+    const p = byId(D.postings, a.postingId) || {}; const cs = contractsOf(a), c = cs[cs.length - 1], lim = dispatchLimit(a), dp = docProgress(a);
+    const chip = (name, val, onclick) => `<button class="dchip ${val === true ? 'on' : val === 'na' ? 'na' : ''}" title="${val === true ? '제출' : val === 'na' ? '해당 없음' : '미제출'} · 눌러서 변경" onclick="${onclick}">${val === true ? '✓ ' : ''}${esc(name)}</button>`;
+    return `<div class="hrbox"><div class="hh"><b>${esc(clientName(p.clientId))}</b><span class="muted">${esc(p.title || '')}</span>${a.leftAt ? badge(a.leftReason === '계약만료' ? '계약만료' : '퇴사') : a.onLeave ? badge('휴직') : badge('재직')}<span class="sp"></span><span class="muted" style="font-size:12px">입사 ${esc(a.hiredAt)} · ${esc(tenureCore(a))}</span></div>
+      <div class="hstats"><div><small>현재 계약</small>${c ? c.seq + '차 · ~' + esc(c.end || '미정') : '-'}${!a.leftAt && c && c.end ? ddBadge(c.end, 60, 30) : ''}</div>
+        <div><small>파견 2년 도래</small>${esc(lim)}${a.leftAt ? '' : ddBadge(lim)}</div><div><small>서류</small>${dp.done}/${dp.total}${dp.done < dp.total ? ' <span class="dd red">미비 ' + (dp.total - dp.done) + '</span>' : ' <span class="dd">완료</span>'}</div></div>
+      <div class="sub-t">계약 차수</div>
+      ${cs.map(k => `<div class="ctr"><span class="sq">${k.seq}차</span><span class="muted" style="font-size:12.5px">${esc(k.start || '?')} ~ ${esc(k.end || '미정')}</span>
+        <div class="dchips">${reqDocs(k.seq).map(d => chip(d, (k.docs || {})[d], `toggleDoc('${a.id}',${k.seq},'${d}')`)).join('')}</div>
+        <button class="sm" onclick="editContract('${a.id}',${k.seq})">수정</button></div>`).join('')}
+      ${a.leftAt ? '' : `<div style="margin-top:8px"><button class="sm" onclick="addContract('${a.id}')">${ic('plus', 13)}계약 갱신 (${(c ? c.seq : 0) + 1}차)</button></div>`}
+      <div class="sub-t">입사 서류</div>
+      <div class="dchips">${ENTRY_DOCS.map(d => chip(d, (a.docs || {})[d], `toggleDoc('${a.id}',0,'${d}')`)).join('')}</div>
+      ${a.leftAt ? '' : `<div class="sub-t">휴직</div>
+      <div class="fields" style="grid-template-columns:auto 1fr 1fr 1fr;align-items:end">
+        <label style="flex-direction:row;align-items:center;gap:6px;padding-bottom:8px"><input type="checkbox" style="width:auto" ${a.onLeave ? 'checked' : ''} onchange="setAppField('${a.id}','onLeave',this.checked)">휴직 중</label>
+        <label><span>구분</span><select ${a.onLeave ? '' : 'disabled'} onchange="setAppField('${a.id}','leaveType',this.value)"><option value="">선택</option>${LEAVE_TYPES.map(t => `<option ${a.leaveType === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label><span>시작일</span><input type="date" ${a.onLeave ? '' : 'disabled'} value="${esc(a.leaveStart || '')}" onchange="setAppField('${a.id}','leaveStart',this.value)"></label>
+        <label><span>복직 예정일</span><input type="date" ${a.onLeave ? '' : 'disabled'} value="${esc(a.leaveEnd || '')}" onchange="setAppField('${a.id}','leaveEnd',this.value)"></label></div>`}
+    </div>`; }).join('') + `<div class="muted" style="font-size:12px">서류 칩을 누르면 제출 → 미제출로 바뀝니다 (여성 야간근로 동의는 '해당 없음'도 선택). 파견 2년 도래일은 입사일 기준이며, 같은 사용사업주에서의 이전 파견기간은 합산하지 않습니다.</div>`;
+}
+async function toggleDoc(appId, seq, name){
+  const a = byId(D.applications, appId); if(!a) return;
+  const cycle = v => name === '여성 야간근로 동의' ? (v === true ? 'na' : v === 'na' ? false : true) : (v === true ? false : true);
+  if(!seq){ a.docs = { ...(a.docs || {}) }; a.docs[name] = cycle(a.docs[name]); }
+  else { const c = ensureContracts(a).find(k => k.seq === seq); c.docs = { ...(c.docs || {}) }; c.docs[name] = cycle(c.docs[name]); }
+  a.updatedAt = now(); await commit();
+}
+async function addContract(appId){
+  const a = byId(D.applications, appId); const cs = ensureContracts(a); const last = cs[cs.length - 1]; const lim = dispatchLimit(a);
+  const start = last && last.end ? plusDay(last.end) : ymd(new Date());
+  let end = minusDay(addMonths(start, 12)); const over = lim && lim < start; if(lim && !over && end > lim) end = lim;
+  const r = await openForm(`${cs.length + 1}차 계약 (갱신)`, [{ key:'start', label:'시작일', type:'date', req:true }, { key:'end', label:'종료일', type:'date', req:true }], { start, end },
+    { head: over ? `<div class="warn" style="margin-bottom:10px">파견 2년 도래일(${esc(lim)})이 이미 지났습니다. 직접고용 전환·파견 종료 여부를 먼저 확인하세요.</div>`
+      : `<div class="muted" style="font-size:12px;margin-bottom:10px">파견 2년 도래일: <b>${esc(lim)}</b> · 기본 종료일은 1년 또는 도래일 중 빠른 날</div>` });
+  if(!r) return;
+  if(r.data.end < r.data.start){ alert('종료일이 시작일보다 빠릅니다.'); return; }
+  if(lim && r.data.end > lim && !confirm(`종료일이 파견 2년 도래일(${lim})을 넘습니다. 그래도 저장할까요?`)) return;
+  cs.push({ seq:(last ? last.seq : 0) + 1, start:r.data.start, end:r.data.end, docs:{} }); a.contractEnd = r.data.end; a.updatedAt = now(); await commit();
+}
+async function editContract(appId, seq){
+  const a = byId(D.applications, appId); const cs = ensureContracts(a); const c = cs.find(k => k.seq === seq);
+  const r = await openForm(`${seq}차 계약 수정`, [{ key:'start', label:'시작일', type:'date', req:true }, { key:'end', label:'종료일', type:'date' }], c, cs.length > 1 && seq === cs[cs.length - 1].seq ? { del:'이 차수 삭제' } : {});
+  if(!r) return;
+  if(r.action === 'delete'){ a.contracts = cs.filter(k => k.seq !== seq); }
+  else { if(r.data.end && r.data.end < r.data.start){ alert('종료일이 시작일보다 빠릅니다.'); return; } Object.assign(c, r.data); }
+  const l = curContract(a); a.contractEnd = l ? l.end : a.contractEnd; if(seq === 1 && r.action !== 'delete') a.hiredAt = c.start;
+  a.updatedAt = now(); await commit();
+}
+
 // ===== 인사대장(스텝관리대장) 가져오기 =====
 // 주민등록번호·계좌번호·급여·이메일·비상연락망은 읽지 않음. 주민번호는 생년월일만 계산.
 async function readXlsxFull(file){
@@ -1423,7 +1563,10 @@ function parseLedger(sheets){
     for(let c = 0; c < len; c++){ const a = cellV(H, c).replace(/\s/g, ''), b = cellV(H2, c).replace(/\s/g, '');
       if(a === '업체명') col.client = c; if(a === '입사자') col.name = c; if(a === '주민등록번호') col.rrn = c; if(a === '연락전화') col.phone = c;
       if(a === '주소') col.addr = c; if(a === '근무구분') col.kind = c; if(a === '파견사유') col.reason = c; if(a === '퇴사일') col.left = c; if(a === '생년') col.byear = c;
-      if(b === '자격취득일' || (a === '계약기간' && col.start == null)) col.start = c; if(b === '최종종료일') col.end = c; }
+      if(b === '자격취득일' || (a === '계약기간' && col.start == null)) col.start = c; if(b === '최종종료일') col.end = c;
+      const sq = b.match(/^(\d)차계약$/); if(sq){ col.curSeq = +sq[1]; (col.seqs ??= {})[col.curSeq] = { start:c, docs:{} }; }
+      else if(col.curSeq && CONTRACT_DOCS.includes(b)) col.seqs[col.curSeq].docs[b] = c;
+      else if(!col.curSeq){ const ed = { '이력서':'이력서','등본':'등본','통장사본':'통장사본','서약서':'서약서','오리엔테이션':'오리엔테이션','개인정보':'개인정보 동의','안전교육':'안전교육','18세이상여성야업':'여성 야간근로 동의' }[b]; if(ed) (col.entry ??= {})[ed] = c; } }
     if(col.name == null || col.client == null) return;
     const isLeftSheet = col.left != null;
     for(let r = hr + 2; r < R.length; r++){
@@ -1436,9 +1579,15 @@ function parseLedger(sheets){
       const birth = rrn ? `${'1256'.includes(rrn[4]) ? '19' : '20'}${rrn[1]}-${rrn[2]}-${rrn[3]}` : '';
       const start = xlDate(cellV(row, col.start)), end = xlDate(cellV(row, col.end)), left = isLeftSheet ? (xlDate(cellV(row, col.left)) || end) : '';
       const addr = cellV(row, col.addr);
+      const mark = v => /^[oOㅇ○◯√✓]$/.test(v) ? true : /^[xX×ㄴ]$/.test(v) || !v ? false : 'na';
+      const docs = {}; Object.entries(col.entry || {}).forEach(([k, ci]) => docs[k] = mark(cellV(row, ci)));
+      const contracts = []; Object.entries(col.seqs || {}).forEach(([sq, g]) => { const st = xlDate(cellV(row, g.start)); if(!st) return; const dd = {}; Object.entries(g.docs).forEach(([k, ci]) => dd[k] = mark(cellV(row, ci)) === true); contracts.push({ seq:+sq, start:st, end:'', docs:dd }); });
+      contracts.sort((x, y) => x.seq - y.seq).forEach((k, i, arr) => k.end = arr[i + 1] ? minusDay(arr[i + 1].start) : '');
+      let endFix = end, staleEnd = false; const lastC = contracts[contracts.length - 1];
+      if(lastC && end && lastC.start > end && !isLeftSheet){ endFix = ''; staleEnd = true; }
       out.push({ sheet: sh.name, client: normClient(cellV(row, col.client)), name, birth, phone: fixPhone(cellV(row, col.phone)),
         region: addr ? addr.split(/\s+/).slice(0, 2).join(' ') : '', kind: cellV(row, col.kind), reason: cellV(row, col.reason),
-        hiredAt: start, contractEnd: end, leftAt: left, onLeave: pink >= 8 && !left, flag: yellow > 0, on: !!start });
+        hiredAt: start, contractEnd: endFix, staleEnd, leftAt: left, onLeave: pink >= 8 && !left, flag: yellow > 0, on: !!start, docs, contracts });
     }
   });
   const today = ymd(new Date());
@@ -1447,6 +1596,7 @@ function parseLedger(sheets){
     if(!r.hiredAt) r.notes.push('입사일 없음 · 제외');
     if(r.onLeave) r.notes.push('휴직(분홍 행)');
     if(r.flag) r.notes.push('노란 표시 · 퇴사 여부 확인');
+    if(r.staleEnd) r.notes.push(`${r.contracts.length}차 계약 시작했으나 최종종료일 미갱신 · 종료일 비움`);
     if(!r.leftAt && r.contractEnd && r.contractEnd < today) r.notes.push('계약 종료일 경과');
     const dups = D.applicants.filter(a => sameStaff(a, r));
     r.existing = dups[0] ? dups[0].id : '';
@@ -1512,7 +1662,7 @@ function ledgerImport(){
       if(!ap){ ap = { id:uid(), name:r.name, phone:r.phone, birth:r.birth, region:r.region, certs:'', career:'', memo:'', createdAt:r.hiredAt + 'T00:00:00Z' }; D.applicants.push(ap); }
       else ['phone','birth','region'].forEach(k => { if(!ap[k] && r[k]) ap[k] = r[k]; });
       D.applications.push({ id:uid(), postingId:p.id, applicantId:ap.id, status: r.leftAt ? '중도이탈' : '입사', interviewAt:'', memo: r.reason ? '파견사유: ' + r.reason : '',
-        hiredAt:r.hiredAt, leftAt:r.leftAt || '', leftReason:r.leftAt ? (r.leftReason || '') : '', contractEnd:r.contractEnd || '', onLeave: !!r.onLeave && !r.leftAt, createdAt:r.hiredAt + 'T00:00:00Z', updatedAt:now() });
+        hiredAt:r.hiredAt, leftAt:r.leftAt || '', leftReason:r.leftAt ? (r.leftReason || '') : '', contractEnd:r.contractEnd || '', onLeave: !!r.onLeave && !r.leftAt, docs:r.docs || {}, contracts: (r.contracts || []).map((k, i, arr) => ({ ...k, end: i === arr.length - 1 ? (r.contractEnd || k.end) : k.end })), createdAt:r.hiredAt + 'T00:00:00Z', updatedAt:now() });
     });
     dlg.close(); S.an.year = 'all'; S.tab = 'analytics'; await commit(); toast(`${sel.length}명을 가져왔습니다`);
   };
@@ -1535,9 +1685,9 @@ function tenureTimeline(x){
   const rows = apps.map(a => {
     const p = byId(D.postings, a.postingId) || {}; const st = startOf(a);
     const applyEnd = a.hiredAt || (CLOSED.includes(a.status) || a.status === '입사' ? (a.updatedAt || '').slice(0, 10) : today) || today;
-    let segs = `<div class="seg apply" title="지원 ${st} → ${a.hiredAt ? '입사 ' + a.hiredAt : a.status}" style="left:${pos(st)}%;width:${Math.max(0.6, pos(applyEnd) - pos(st))}%"></div>`;
+    let segs = `<div class="tseg apply" title="지원 ${st} → ${a.hiredAt ? '입사 ' + a.hiredAt : a.status}" style="left:${pos(st)}%;width:${Math.max(0.6, pos(applyEnd) - pos(st))}%"></div>`;
     if(a.hiredAt){ const end = a.leftAt || today; const w = Math.max(0.8, pos(end) - pos(a.hiredAt));
-      segs += `<div class="seg work ${a.leftAt ? 'left' : ''}" title="${a.hiredAt} 입사 → ${a.leftAt ? a.leftAt + ' 퇴사' : '재직 중'} · ${tenureText(a)}${a.leftReason ? ' · ' + esc(a.leftReason) : ''}" style="left:${pos(a.hiredAt)}%;width:${w}%">${w > 12 ? `<span class="tx">${esc(tenureText(a))}</span>` : ''}</div>`; }
+      segs += `<div class="tseg work ${a.leftAt ? 'left' : ''}" title="${a.hiredAt} 입사 → ${a.leftAt ? a.leftAt + ' 퇴사' : '재직 중'} · ${tenureText(a)}${a.leftReason ? ' · ' + esc(a.leftReason) : ''}" style="left:${pos(a.hiredAt)}%;width:${w}%">${w > 12 ? `<span class="tx">${esc(tenureText(a))}</span>` : ''}</div>`; }
     if(a.interviewAt) segs += `<span class="mk" title="면접 ${dt(a.interviewAt)}" style="left:${pos(a.interviewAt.slice(0, 10))}%"></span>`;
     if(a.leftAt) segs += `<span class="mk out" title="퇴사 ${a.leftAt}${a.leftReason ? ' · ' + esc(a.leftReason) : ''}" style="left:${pos(a.leftAt)}%"></span>`;
     return `<div class="tlr"><div class="lb"><b title="${esc(p.title)}">${esc(clientName(p.clientId))}</b><small>${esc(p.title)} · ${esc(a.status === '중도이탈' && a.hiredAt ? '퇴사' : a.status)}</small></div><div class="track">${segs}</div></div>`;
