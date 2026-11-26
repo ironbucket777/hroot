@@ -293,6 +293,23 @@ dialog.cmdk{width:min(680px,94vw);margin-top:12vh;padding:0;overflow:hidden;back
 .cmdk .ex{padding:6px 10px 12px;color:var(--sub);font-size:13px;line-height:2}
 .cmdk .ex code{background:var(--soft2);padding:3px 8px;border-radius:6px;cursor:pointer;font-family:inherit}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:13px;box-shadow:var(--shadow);z-index:100;animation:pop .2s ease}
+
+/* 실적 분석 */
+.an-tools{display:flex;gap:8px;align-items:center}
+.ratec{font-weight:600;border-radius:6px;padding:3px 8px;display:inline-block;min-width:56px;text-align:center}
+.rsub{display:block;font-size:11px;color:var(--sub);font-weight:400;margin-top:2px}
+.tbl tfoot td{font-weight:700;background:var(--soft);border-top:1px solid var(--line)}
+.heat{display:grid;gap:4px;font-size:12px}
+.heat .hh{color:var(--sub);text-align:center;padding:4px 0;font-size:11px}
+.heat .hl{color:var(--sub);padding:0 8px 0 0;display:flex;align-items:center;justify-content:space-between;white-space:nowrap}
+.heat .hc{height:34px;border-radius:6px;display:grid;place-items:center;font-weight:600;font-size:11.5px}
+.heat .hc.na{background:repeating-linear-gradient(45deg,var(--soft) 0 4px,var(--soft2) 4px 8px);color:var(--faint);font-weight:400}
+.legend{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--sub)}
+.legend i{width:22px;height:10px;border-radius:3px;display:inline-block}
+.tile .tv small{font-size:14px;color:var(--sub);font-weight:500;margin-left:4px}
+.ret3{display:flex;gap:14px;margin-top:10px}
+.ret3 div{font-size:22px;font-weight:700}
+.ret3 small{display:block;font-size:11px;color:var(--sub);font-weight:500}
 </style>
 </head>
 <body>
@@ -317,6 +334,8 @@ dialog.cmdk{width:min(680px,94vw);margin-top:12vh;padding:0;overflow:hidden;back
     <button class="nv" data-tab="calendar" data-ic="cal" onclick="goTab('calendar')"><span>캘린더</span></button>
     <button class="nv" data-tab="postings" data-ic="post" onclick="goTab('postings')"><span>공고</span></button>
     <button class="nv" data-tab="applicants" data-ic="user" onclick="goTab('applicants')"><span>지원자</span></button>
+    <div class="sec">인사 분석</div>
+    <button class="nv" data-tab="analytics" data-ic="chart" onclick="goTab('analytics')"><span>실적 분석</span></button>
     <div class="sec">거래처</div>
     <button class="nv" data-tab="clients" data-ic="client" onclick="goTab('clients')"><span>고객사</span></button>
     <div class="side-foot"><div class="themes"><span>테마</span><div id="themePick"></div></div><div id="folderName"></div><div id="saveState"></div></div>
@@ -361,7 +380,8 @@ const S = {
   aq: '', cq: '',
   sub: { postings:'apps', applicants:'overview', clients:'postings', panel:'overview' },
   docCat: '',
-  panel: null
+  panel: null,
+  an: { year: String(new Date().getFullYear()), client: '' }
 };
 function empty(){ return { version:1, clients:[], postings:[], schedules:[], applicants:[], applications:[], documents:[] }; }
 
@@ -515,6 +535,7 @@ const ICONS = {
   more:'<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
   import:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3-3 3 3"/>',
   alert:'<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
+  chart:'<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
   download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>'
 };
 const ic = (n, s = 16) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[n] || ''}</svg>`;
@@ -534,6 +555,7 @@ function render(){
   const id = S.sel[S.tab]; let html;
   if(S.tab === 'dashboard') html = dashboard();
   else if(S.tab === 'calendar') html = calendar();
+  else if(S.tab === 'analytics') html = analytics();
   else if(S.tab === 'postings'){ const p = byId(D.postings, id); html = p ? postingDetail(p) : postingList(); }
   else if(S.tab === 'applicants'){ const x = byId(D.applicants, id); html = x ? applicantDetail(x) : applicantList(); }
   else { const c = byId(D.clients, id); html = c ? clientDetail(c) : clientList(); }
@@ -1314,6 +1336,69 @@ function bulkImport(postingId){
     if(fails.length) alert('저장하지 못한 파일:\n' + fails.join('\n'));
   };
   dlg.showModal();
+}
+
+// ===== 실적 분석 (중도퇴사율·근속율) =====
+const RET_M = [6, 12, 24];
+const addMonths = (d, n) => { const x = new Date(d + 'T00:00'); const day0 = x.getDate(); x.setMonth(x.getMonth() + n); if(x.getDate() < day0) x.setDate(0); return ymd(x); };
+function hireRecs(f = {}){
+  return D.applications.filter(a => a.hiredAt).map(a => { const p = byId(D.postings, a.postingId) || {}; return { a, p, clientId: p.clientId }; })
+    .filter(r => (!f.year || f.year === 'all' || r.a.hiredAt.startsWith(f.year)) && (!f.client || r.clientId === f.client));
+}
+function retention(recs, n){
+  const today = ymd(new Date());
+  const elig = recs.filter(r => addMonths(r.a.hiredAt, n) <= today);
+  const kept = elig.filter(r => !r.a.leftAt || r.a.leftAt >= addMonths(r.a.hiredAt, n));
+  return { n: elig.length, k: kept.length, pct: elig.length ? Math.round(kept.length / elig.length * 100) : null };
+}
+function quitStats(recs){
+  const left = recs.filter(r => r.a.leftAt);
+  const early = left.filter(r => r.a.leftAt < addMonths(r.a.hiredAt, 3));
+  return { hires: recs.length, left: left.length, early: early.length,
+    rate: recs.length ? Math.round(left.length / recs.length * 100) : null, earlyRate: recs.length ? Math.round(early.length / recs.length * 100) : null,
+    active: recs.length - left.length };
+}
+const rateCell = (pct, good, sub) => pct == null ? `<span class="muted">-</span>${sub ? `<span class="rsub">${sub}</span>` : ''}` :
+  `<span class="ratec" style="background:color-mix(in srgb,${good ? 'var(--pri)' : 'var(--danger)'} ${Math.round(8 + pct * 0.32)}%,transparent);color:${good ? 'var(--pri)' : 'var(--danger)'}">${pct}%</span>${sub ? `<span class="rsub">${sub}</span>` : ''}`;
+function analytics(){
+  const Y = S.an.year;
+  const years = [...new Set([...D.applications.filter(a => a.hiredAt).map(a => a.hiredAt.slice(0, 4)), ...D.postings.map(p => p.createdAt.slice(0, 4)), String(new Date().getFullYear())])].sort().reverse();
+  const inY = d => Y === 'all' || (d || '').startsWith(Y);
+  const recs = hireRecs({ year: Y }), q = quitStats(recs), rets = RET_M.map(n => retention(recs, n));
+  const postN = D.postings.filter(p => inY(p.createdAt)).length;
+  const label = Y === 'all' ? '전체 기간' : `${Y}년`;
+  const tiles = `<div class="tiles">
+    <div class="tile"><div class="tl">${ic('post')}공고</div><div class="tv">${postN}<small>건</small></div><div class="ts">${label} 등록</div></div>
+    <div class="tile"><div class="tl">${ic('user')}입사 인원</div><div class="tv">${q.hires}<small>명</small></div><div class="ts">현재 재직 ${q.active}명 · 퇴사 ${q.left}명</div></div>
+    <div class="tile"><div class="tl">${ic('alert')}중도퇴사율</div><div class="tv">${q.rate ?? '-'}<small>${q.rate == null ? '' : '%'}</small></div><div class="ts">3개월 내 조기퇴사 ${q.earlyRate ?? '-'}${q.earlyRate == null ? '' : '%'} (${q.early}명)</div></div>
+    <div class="tile"><div class="tl">${ic('chart')}근속율</div><div class="ret3">${rets.map((r, i) => `<div>${r.pct ?? '-'}${r.pct == null ? '' : '<span style="font-size:13px">%</span>'}<small>${RET_M[i]}개월 (${r.k}/${r.n})</small></div>`).join('')}</div></div>
+  </div>`;
+  // 고객사별
+  const rows = D.clients.map(c => { const rc = hireRecs({ year: Y, client: c.id }); return { c, rc, q: quitStats(rc), rets: RET_M.map(n => retention(rc, n)), posts: D.postings.filter(p => p.clientId === c.id && inY(p.createdAt)).length }; })
+    .filter(r => r.posts || r.rc.length).sort((a, b) => b.q.hires - a.q.hires || b.posts - a.posts);
+  const sub = r => r.n ? `${r.k}/${r.n}명` : '도달 전';
+  const table = rows.length ? `<table class="tbl"><thead><tr><th>고객사</th><th class="num">공고</th><th class="num">입사</th><th class="num">재직</th><th class="num">퇴사</th><th class="num">중도퇴사율</th><th class="num">3개월 내 퇴사</th>${RET_M.map(n => `<th class="num">${n}개월 근속</th>`).join('')}</tr></thead><tbody>
+    ${rows.map(r => `<tr class="click" onclick="openPanel('client','${r.c.id}')"><td><b>${esc(r.c.name)}</b></td><td class="num">${r.posts}</td><td class="num">${r.q.hires}</td><td class="num">${r.q.active}</td><td class="num">${r.q.left}</td>
+      <td class="num">${rateCell(r.q.rate, false)}</td><td class="num">${rateCell(r.q.earlyRate, false, r.q.early ? r.q.early + '명' : '')}</td>${r.rets.map(x => `<td class="num">${rateCell(x.pct, true, sub(x))}</td>`).join('')}</tr>`).join('')}</tbody>
+    <tfoot><tr><td>합계</td><td class="num">${postN}</td><td class="num">${q.hires}</td><td class="num">${q.active}</td><td class="num">${q.left}</td><td class="num">${q.rate ?? '-'}${q.rate == null ? '' : '%'}</td><td class="num">${q.earlyRate ?? '-'}${q.earlyRate == null ? '' : '%'}</td>${rets.map(x => `<td class="num">${x.pct ?? '-'}${x.pct == null ? '' : '%'}</td>`).join('')}</tr></tfoot></table>`
+    : '<div class="empty">이 기간에 입사 기록이 없습니다 · 입사 처리 시 입사일이 기록됩니다</div>';
+  // 코호트 히트맵
+  const COLS = [1, 2, 3, 6, 9, 12, 18, 24];
+  const hr = hireRecs({ year: Y, client: S.an.client });
+  const months = [...new Set(hr.map(r => r.a.hiredAt.slice(0, 7)))].sort().slice(-24);
+  const heat = months.length ? `<div class="heat" style="grid-template-columns:110px repeat(${COLS.length},minmax(48px,1fr))"><div></div>${COLS.map(c => `<div class="hh">${c}개월</div>`).join('')}
+    ${months.map(m => { const cr = hr.filter(r => r.a.hiredAt.startsWith(m));
+      return `<div class="hl"><span>${m.replace('-', '.')}</span><span class="cnt">${cr.length}명</span></div>` + COLS.map(c => { const r = retention(cr, c);
+        return r.pct == null ? `<div class="hc na" title="${m} 입사자 · ${c}개월 미도달">·</div>`
+          : `<div class="hc" title="${m} 입사 ${r.n}명 중 ${c}개월 시점 재직 ${r.k}명" style="background:color-mix(in srgb,var(--pri) ${Math.round(10 + r.pct * 0.8)}%,var(--panel));color:${r.pct >= 55 ? 'var(--on-pri)' : 'var(--text)'}">${r.pct}%</div>`; }).join(''); }).join('')}</div>
+    <div class="legend" style="margin-top:12px">재직 비율 낮음 <i style="background:color-mix(in srgb,var(--pri) 15%,var(--panel))"></i><i style="background:color-mix(in srgb,var(--pri) 50%,var(--panel))"></i><i style="background:var(--pri)"></i> 높음 · <i class="na" style="background:repeating-linear-gradient(45deg,var(--soft) 0 4px,var(--soft2) 4px 8px)"></i> 아직 도달 전</div>`
+    : '<div class="empty">표시할 입사 기록이 없습니다</div>';
+  const yearSel = `<div class="seg">${['all', ...years].map(y => `<button class="${Y === y ? 'on' : ''}" onclick="S.an.year='${y}';render()">${y === 'all' ? '전체' : y}</button>`).join('')}</div>`;
+  return pageHead('실적 분석', '입사일·퇴사일 기준 · 근속율 = 입사 후 N개월 시점에 재직 중인 비율 (해당 시점이 지난 인원만 집계)', yearSel) + tiles +
+    `<div class="card"><div class="card-h"><div><h2>고객사별 실적</h2><p>${label} 입사자 기준 · 중도퇴사율 = 입사자 중 현재까지 퇴사한 비율</p></div></div><div class="card-b" style="overflow-x:auto;padding:12px 0 6px">${table}</div></div>
+    <div class="card"><div class="card-h"><div><h2>입사월별 근속 코호트</h2><p>같은 달 입사자가 몇 개월 뒤 얼마나 남아 있는지</p></div>
+      <select class="sel" style="margin-left:auto" onchange="S.an.client=this.value;render()"><option value="">전체 고객사</option>${D.clients.map(c => `<option value="${c.id}" ${S.an.client === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
+      <div class="card-b" style="overflow-x:auto">${heat}</div></div>`;
 }
 
 // ===== Ctrl+K 명령창 =====
