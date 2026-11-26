@@ -310,6 +310,28 @@ dialog.cmdk{width:min(680px,94vw);margin-top:12vh;padding:0;overflow:hidden;back
 .ret3{display:flex;gap:14px;margin-top:10px}
 .ret3 div{font-size:22px;font-weight:700}
 .ret3 small{display:block;font-size:11px;color:var(--sub);font-weight:500}
+
+/* 근속 타임라인 */
+.tlsum{display:flex;gap:24px;margin-bottom:18px}
+.tlsum div{font-size:20px;font-weight:700}
+.tlsum small{display:block;font-size:12px;color:var(--sub);font-weight:500}
+.tlr{display:grid;grid-template-columns:190px minmax(0,1fr);gap:14px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line-2)}
+.tlr:last-of-type{border-bottom:none}
+.tlr .lb b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tlr .lb small{font-size:11.5px;color:var(--sub)}
+.track{position:relative;height:24px;background:var(--soft);border-radius:12px}
+.seg{position:absolute;top:5px;height:14px;border-radius:7px;min-width:6px;cursor:default}
+.seg.apply{background:color-mix(in srgb,var(--pri) 22%,transparent)}
+.seg.work{background:var(--pri)}
+.seg.work.left{background:color-mix(in srgb,var(--pri) 55%,var(--sub))}
+.seg .tx{position:absolute;left:8px;top:-1px;font-size:10.5px;line-height:16px;color:var(--on-pri);white-space:nowrap;font-weight:600}
+.mk{position:absolute;top:50%;width:11px;height:11px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid var(--panel);background:#a8701c}
+.mk.out{background:var(--danger)}
+.axis{position:relative;height:20px;margin-left:204px;font-size:11px;color:var(--faint)}
+.axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.axis span::before{content:'';position:absolute;left:50%;top:-6px;height:4px;border-left:1px solid var(--line)}
+.panel .tlr{grid-template-columns:140px minmax(0,1fr)}
+.panel .axis{margin-left:154px}
 </style>
 </head>
 <body>
@@ -681,12 +703,13 @@ function applicantDetail(x){
 
 function applicantTabs(x){
   const na = D.applications.filter(a => a.applicantId === x.id).length, nd = D.documents.filter(d => d.applicantId === x.id).length;
-  return [['overview', '개요'], ['apps', `지원 이력 ${cnt(na)}`], ['docs', `서류 ${cnt(nd)}`]];
+  return [['overview', '개요'], ['timeline', '근속 타임라인'], ['apps', `지원 이력 ${cnt(na)}`], ['docs', `서류 ${cnt(nd)}`]];
 }
 function applicantBody(x, sub){
   const apps = D.applications.filter(a => a.applicantId === x.id).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
   const docs = D.documents.filter(d => d.applicantId === x.id).sort((a, b) => b.addedAt.localeCompare(a.addedAt));
   let body;
+  if(sub === 'timeline') return tenureTimeline(x);
   if(sub === 'apps'){
     body = apps.length ? `<table class="tbl boxed"><thead><tr><th>고객사</th><th>공고</th><th>상태</th><th>면접</th><th>공고별 메모</th><th>수정일</th></tr></thead><tbody>
       ${apps.map(a => { const p = byId(D.postings, a.postingId) || {};
@@ -1336,6 +1359,38 @@ function bulkImport(postingId){
     if(fails.length) alert('저장하지 못한 파일:\n' + fails.join('\n'));
   };
   dlg.showModal();
+}
+
+// ===== 개인 근속 타임라인 =====
+function tenureTimeline(x){
+  const apps = D.applications.filter(a => a.applicantId === x.id).sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
+  if(!apps.length) return '<div class="empty">지원 이력이 없습니다</div>';
+  const today = ymd(new Date());
+  const startOf = a => (a.createdAt || '').slice(0, 10) || a.hiredAt || today;
+  const t0 = apps.map(startOf).concat(apps.map(a => a.hiredAt).filter(Boolean)).sort()[0];
+  const minD = new Date(t0 + 'T00:00'); minD.setDate(1);
+  const maxD = new Date(today + 'T00:00'); maxD.setMonth(maxD.getMonth() + 1, 1);
+  const span = maxD - minD || 1; const pos = d => Math.max(0, Math.min(100, (new Date(d + 'T00:00') - minD) / span * 100));
+  const hires = apps.filter(a => a.hiredAt);
+  const totalM = hires.reduce((n, a) => n + monthsBetween(a.hiredAt, a.leftAt || today), 0);
+  const clientsN = new Set(hires.map(a => (byId(D.postings, a.postingId) || {}).clientId)).size;
+  const rows = apps.map(a => {
+    const p = byId(D.postings, a.postingId) || {}; const st = startOf(a);
+    const applyEnd = a.hiredAt || (CLOSED.includes(a.status) || a.status === '입사' ? (a.updatedAt || '').slice(0, 10) : today) || today;
+    let segs = `<div class="seg apply" title="지원 ${st} → ${a.hiredAt ? '입사 ' + a.hiredAt : a.status}" style="left:${pos(st)}%;width:${Math.max(0.6, pos(applyEnd) - pos(st))}%"></div>`;
+    if(a.hiredAt){ const end = a.leftAt || today; const w = Math.max(0.8, pos(end) - pos(a.hiredAt));
+      segs += `<div class="seg work ${a.leftAt ? 'left' : ''}" title="${a.hiredAt} 입사 → ${a.leftAt ? a.leftAt + ' 퇴사' : '재직 중'} · ${tenureText(a)}${a.leftReason ? ' · ' + esc(a.leftReason) : ''}" style="left:${pos(a.hiredAt)}%;width:${w}%">${w > 12 ? `<span class="tx">${esc(tenureText(a))}</span>` : ''}</div>`; }
+    if(a.interviewAt) segs += `<span class="mk" title="면접 ${dt(a.interviewAt)}" style="left:${pos(a.interviewAt.slice(0, 10))}%"></span>`;
+    if(a.leftAt) segs += `<span class="mk out" title="퇴사 ${a.leftAt}${a.leftReason ? ' · ' + esc(a.leftReason) : ''}" style="left:${pos(a.leftAt)}%"></span>`;
+    return `<div class="tlr"><div class="lb"><b title="${esc(p.title)}">${esc(clientName(p.clientId))}</b><small>${esc(p.title)} · ${esc(a.status === '중도이탈' && a.hiredAt ? '퇴사' : a.status)}</small></div><div class="track">${segs}</div></div>`;
+  }).join('');
+  const ticks = []; const months = (maxD.getFullYear() - minD.getFullYear()) * 12 + maxD.getMonth() - minD.getMonth();
+  const step = months > 36 ? 12 : months > 15 ? 6 : months > 6 ? 3 : 1;
+  for(let i = 0; i <= months; i += step){ const d = new Date(minD); d.setMonth(d.getMonth() + i); ticks.push(`<span style="left:${pos(ymd(d))}%">${d.getFullYear()}.${pad(d.getMonth() + 1)}</span>`); }
+  return `<div class="tlsum"><div>${hires.length}<small>입사 횟수</small></div><div>${totalM >= 12 ? Math.floor(totalM / 12) + '년 ' + (totalM % 12) + '개월' : totalM + '개월'}<small>누적 근속</small></div><div>${clientsN}<small>근무 고객사</small></div>
+    <div>${hires.some(a => !a.leftAt) ? '재직 중' : hires.length ? '퇴사' : '미입사'}<small>현재 상태</small></div></div>
+    ${rows}<div class="axis">${ticks.join('')}</div>
+    <div class="legend" style="margin-top:14px"><i style="background:color-mix(in srgb,var(--pri) 22%,transparent)"></i>지원·전형 <i style="background:var(--pri)"></i>재직 <i style="background:color-mix(in srgb,var(--pri) 55%,var(--sub))"></i>퇴사한 근무 기간 <i style="background:#a8701c;border-radius:50%;width:10px"></i>면접 <i style="background:var(--danger);border-radius:50%;width:10px"></i>퇴사</div>`;
 }
 
 // ===== 실적 분석 (중도퇴사율·근속율) =====
