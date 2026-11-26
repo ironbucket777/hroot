@@ -91,7 +91,7 @@ details.menu summary::-webkit-details-marker{display:none}
 .menu-list button{width:100%;border:none;justify-content:flex-start}
 
 /* 페이지 공통 */
-.ph{display:flex;align-items:flex-end;gap:12px;margin-bottom:18px}
+.ph{display:flex;align-items:flex-end;gap:12px;margin-bottom:18px;flex-wrap:wrap}
 .ph h1{font-size:22px;margin:0;letter-spacing:-.01em}
 .ph p{margin:4px 0 0;color:var(--sub)}
 .acts{display:flex;gap:8px;margin-left:auto;align-items:center}
@@ -332,6 +332,16 @@ dialog.cmdk{width:min(680px,94vw);margin-top:12vh;padding:0;overflow:hidden;back
 .axis span::before{content:'';position:absolute;left:50%;top:-6px;height:4px;border-left:1px solid var(--line)}
 .panel .tlr{grid-template-columns:140px minmax(0,1fr)}
 .panel .axis{margin-left:154px}
+
+/* 인사대장 가져오기 */
+.imp-sum{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.imp-sum .chip{background:var(--soft2);color:var(--text)}
+.imp-sum .chip.warn{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}
+.rv tr.leave td{background:color-mix(in srgb,#d98aa8 12%,transparent)}
+.rv tr.flag td{background:color-mix(in srgb,#e8c547 14%,transparent)}
+.rv tr.off td{opacity:.45}
+.b-휴직{--c:#b0587e}
+.b-계약만료{--c:#5a7fa8}
 </style>
 </head>
 <body>
@@ -670,7 +680,7 @@ function postingDetail(p){
 
 // ===== 지원자 =====
 function applicantList(){
-  return pageHead('지원자', `전체 ${D.applicants.length}명`, `<button onclick="bulkImport()">${ic('import')}이력서 일괄 등록</button><button class="primary" onclick="editApplicant()">${ic('plus')}지원자 등록</button>`) +
+  return pageHead('지원자', `전체 ${D.applicants.length}명`, `<button onclick="ledgerImport()">${ic('import')}인사대장 가져오기</button><button onclick="bulkImport()">${ic('import')}이력서 일괄 등록</button><button class="primary" onclick="editApplicant()">${ic('plus')}지원자 등록</button>`) +
     `<div class="card"><div class="toolbar"><div class="search">${ic('search')}<input placeholder="이름·연락처·자격증·지역 검색" value="${esc(S.aq)}" oninput="S.aq=this.value;refreshRows()"></div></div>
     <table class="tbl"><thead><tr><th>이름</th><th>연락처</th><th>생년월일</th><th>희망 지역</th><th>자격증</th><th>최근 지원</th><th class="num">서류</th><th>등록일</th></tr></thead><tbody id="rows">${applicantRows()}</tbody></table></div>`;
 }
@@ -800,7 +810,9 @@ function applicantPanel(x, appId){
         <label><span>면접 일시</span><input type="datetime-local" value="${esc(a.interviewAt || '')}" onchange="setAppField('${a.id}','interviewAt',this.value)"></label>
         ${hired ? `<label><span>입사일</span><input type="date" value="${esc(a.hiredAt || '')}" onchange="setAppField('${a.id}','hiredAt',this.value)"></label>
         <label><span>퇴사일</span><input type="date" value="${esc(a.leftAt || '')}" onchange="setAppField('${a.id}','leftAt',this.value)"></label>
-        <label class="wide"><span>퇴사 사유</span><input value="${esc(a.leftReason || '')}" onchange="setAppField('${a.id}','leftReason',this.value.trim())"></label>` : ''}
+        <label><span>퇴사 사유</span><input value="${esc(a.leftReason || '')}" onchange="setAppField('${a.id}','leftReason',this.value.trim())"></label>
+        <label><span>계약 종료일</span><input type="date" value="${esc(a.contractEnd || '')}" onchange="setAppField('${a.id}','contractEnd',this.value)"></label>
+        <label class="wide" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" style="width:auto" ${a.onLeave ? 'checked' : ''} onchange="setAppField('${a.id}','onLeave',this.checked)"><span>휴직 중 (육아휴직·출산전후휴가 등, 재직으로 집계)</span></label>` : ''}
         <label class="wide"><span>이 공고 관련 메모</span><textarea rows="2" onchange="setAppField('${a.id}','memo',this.value.trim())">${esc(a.memo || '')}</textarea></label>
       </div></div>`;
   }
@@ -984,7 +996,7 @@ async function setStatus(id, st){
   } else if(st === '중도이탈' && (a.hiredAt || a.status === '입사')){
     const r = await openForm('퇴사 처리', [
       { key:'hiredAt', label:'입사일', type:'date', req:true }, { key:'leftAt', label:'퇴사일', type:'date', req:true },
-      { key:'leftReason', label:'퇴사 사유', wide:true, ph:'예: 개인 사정, 근무환경, 타사 이직' }],
+      { key:'leftReason', label:'퇴사 사유', wide:true, ph:'계약만료 / 개인 사정 / 근무환경 / 타사 이직 (계약만료는 중도퇴사에서 제외)' }],
       { hiredAt: a.hiredAt, leftAt: a.leftAt || ymd(new Date()), leftReason: a.leftReason });
     if(!r){ render(); return; }
     if(r.data.leftAt < r.data.hiredAt){ alert('퇴사일이 입사일보다 빠릅니다.'); render(); return; }
@@ -999,7 +1011,8 @@ async function setAppField(id, k, v){
   a.updatedAt = now(); await commit();
 }
 const monthsBetween = (a, b) => { const x = new Date(a), y = new Date(b); let m = (y.getFullYear() - x.getFullYear()) * 12 + y.getMonth() - x.getMonth(); if(y.getDate() < x.getDate()) m--; return Math.max(0, m); };
-function tenureText(a){ if(!a.hiredAt) return ''; const end = a.leftAt || ymd(new Date()); const m = monthsBetween(a.hiredAt, end); return (a.leftAt ? '근속 ' : '재직 ') + (m >= 12 ? `${Math.floor(m / 12)}년 ${m % 12}개월` : `${m}개월`); }
+function tenureText(a){ if(!a.hiredAt) return ''; if(a.onLeave && !a.leftAt) return '휴직 중 · ' + tenureCore(a); return tenureCore(a); }
+function tenureCore(a){ const end = a.leftAt || ymd(new Date()); const m = monthsBetween(a.hiredAt, end); return (a.leftAt ? '근속 ' : '재직 ') + (m >= 12 ? `${Math.floor(m / 12)}년 ${m % 12}개월` : `${m}개월`); }
 function dragApp(e, id){ e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'move'; e.target.classList.add('dragging'); }
 function dropApp(e, st){ e.preventDefault(); e.currentTarget.classList.remove('over'); const id = e.dataTransfer.getData('text/plain'); if(id) setStatus(id, st); }
 async function editApplication(id){
@@ -1361,6 +1374,151 @@ function bulkImport(postingId){
   dlg.showModal();
 }
 
+// ===== 인사대장(스텝관리대장) 가져오기 =====
+// 주민등록번호·계좌번호·급여·이메일·비상연락망은 읽지 않음. 주민번호는 생년월일만 계산.
+async function readXlsxFull(file){
+  const buf = await file.arrayBuffer();
+  const z = await unzip(buf, n => /^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|styles\.xml|worksheets\/sheet\d+\.xml)$/.test(n));
+  const notPh = t => t.parentNode && t.parentNode.localName !== 'rPh';
+  const shared = z['xl/sharedStrings.xml'] ? tags(xml(z['xl/sharedStrings.xml']), 'si').map(si => tags(si, 't').filter(notPh).map(t => t.textContent).join('')) : [];
+  const fillsOf = []; const xfFill = [];
+  if(z['xl/styles.xml']){
+    const st = xml(z['xl/styles.xml']);
+    const fills = tags(st, 'fills')[0]; if(fills) [...fills.children].forEach(f => { const pf = tags(f, 'patternFill')[0]; const fg = pf && tags(pf, 'fgColor')[0];
+      fillsOf.push(pf && pf.getAttribute('patternType') && pf.getAttribute('patternType') !== 'none' && fg ? { rgb: fg.getAttribute('rgb') || '', theme: fg.getAttribute('theme'), tint: +(fg.getAttribute('tint') || 0) } : null); });
+    const cx = tags(st, 'cellXfs')[0]; if(cx) [...cx.children].forEach(x => xfFill.push(+(x.getAttribute('fillId') || 0)));
+  }
+  const rels = {}; if(z['xl/_rels/workbook.xml.rels']) tags(xml(z['xl/_rels/workbook.xml.rels']), 'Relationship').forEach(r => rels[r.getAttribute('Id')] = r.getAttribute('Target').replace(/^\/?(xl\/)?/, ''));
+  const sheets = tags(xml(z['xl/workbook.xml']), 'sheet').map(sh => ({ name: sh.getAttribute('name'), path: 'xl/' + rels[sh.getAttribute('r:id')] }));
+  return sheets.filter(sh => z[sh.path]).map(sh => {
+    const rows = [];
+    tags(xml(z[sh.path]), 'c').forEach(c => {
+      const ref = c.getAttribute('r'); if(!ref) return;
+      const r = parseInt(ref.replace(/\D/g, '')), col = colNum(ref), t = c.getAttribute('t');
+      const v = tags(c, 'v')[0]?.textContent ?? '';
+      const val = t === 's' ? (shared[+v] ?? '') : t === 'inlineStr' ? tags(c, 't').map(x => x.textContent).join('') : v;
+      const fill = fillsOf[xfFill[+(c.getAttribute('s') || 0)]] || null;
+      (rows[r] ??= [])[col] = { v: String(val).trim(), fill };
+    });
+    return { name: sh.name, rows };
+  });
+}
+const cellV = (row, c) => (row && row[c] && row[c].v) || '';
+function xlDate(v){
+  v = String(v || '').replace(/\s/g, ''); if(!v) return '';
+  if(/^\d{5}(\.\d+)?$/.test(v)) return new Date(Date.UTC(1899, 11, 30) + Math.floor(+v) * 864e5).toISOString().slice(0, 10);
+  const m = v.match(/((?:19|20)\d{2})\D+(\d{1,2})\D+(\d{1,2})/); return m ? `${m[1]}-${pad(m[2])}-${pad(m[3])}` : '';
+}
+const sameStaff = (a, r) => a.name === r.name && ((a.birth && a.birth === r.birth) || (r.phone && a.phone === r.phone));
+const normClient = n => String(n || '').replace(/엘지천자/g, '엘지전자').replace(/\s+/g, ' ').trim();
+const clientKey = n => normClient(n).replace(/㈜|\(주\)|주식회사|\s/g, '');
+function parseLedger(sheets){
+  const out = [];
+  sheets.forEach(sh => {
+    const R = sh.rows; let hr = -1;
+    for(let r = 1; r < Math.min(R.length, 20); r++){ const vals = (R[r] || []).map(c => c && c.v); if(vals.includes('입사자') && vals.includes('업체명')){ hr = r; break; } }
+    if(hr < 0) return;
+    const col = {}; const H = R[hr] || [], H2 = R[hr + 1] || [];
+    const len = Math.max(H.length, H2.length);
+    for(let c = 0; c < len; c++){ const a = cellV(H, c).replace(/\s/g, ''), b = cellV(H2, c).replace(/\s/g, '');
+      if(a === '업체명') col.client = c; if(a === '입사자') col.name = c; if(a === '주민등록번호') col.rrn = c; if(a === '연락전화') col.phone = c;
+      if(a === '주소') col.addr = c; if(a === '근무구분') col.kind = c; if(a === '파견사유') col.reason = c; if(a === '퇴사일') col.left = c; if(a === '생년') col.byear = c;
+      if(b === '자격취득일' || (a === '계약기간' && col.start == null)) col.start = c; if(b === '최종종료일') col.end = c; }
+    if(col.name == null || col.client == null) return;
+    const isLeftSheet = col.left != null;
+    for(let r = hr + 2; r < R.length; r++){
+      const row = R[r]; const name = cellV(row, col.name).replace(/\s/g, ''); if(!name || !/[가-힣A-Za-z]/.test(name)) continue;
+      // 행 색: 분홍 계열(테마5·분홍 RGB) 다수 = 휴직, 노란색 = 확인 필요
+      let pink = 0, yellow = 0;
+      (row || []).forEach((c, ci) => { if(!c || !c.fill || ci < 1 || ci > 32) return; const f = c.fill; const rgb = (f.rgb || '').toUpperCase();
+        if(rgb.endsWith('FFFF00')) yellow++; else if(f.theme === '5' || /FF(F[0-9A-F]|E[0-9A-F])(C|D|B)[0-9A-F](C|D|E)[0-9A-F]$/.test(rgb)) pink++; });
+      const rrn = cellV(row, col.rrn).match(/(\d{2})(\d{2})(\d{2})\s*-?\s*([1-8])/);
+      const birth = rrn ? `${'1256'.includes(rrn[4]) ? '19' : '20'}${rrn[1]}-${rrn[2]}-${rrn[3]}` : '';
+      const start = xlDate(cellV(row, col.start)), end = xlDate(cellV(row, col.end)), left = isLeftSheet ? (xlDate(cellV(row, col.left)) || end) : '';
+      const addr = cellV(row, col.addr);
+      out.push({ sheet: sh.name, client: normClient(cellV(row, col.client)), name, birth, phone: fixPhone(cellV(row, col.phone)),
+        region: addr ? addr.split(/\s+/).slice(0, 2).join(' ') : '', kind: cellV(row, col.kind), reason: cellV(row, col.reason),
+        hiredAt: start, contractEnd: end, leftAt: left, onLeave: pink >= 8 && !left, flag: yellow > 0, on: !!start });
+    }
+  });
+  const today = ymd(new Date());
+  out.forEach(r => {
+    r.notes = [];
+    if(!r.hiredAt) r.notes.push('입사일 없음 · 제외');
+    if(r.onLeave) r.notes.push('휴직(분홍 행)');
+    if(r.flag) r.notes.push('노란 표시 · 퇴사 여부 확인');
+    if(!r.leftAt && r.contractEnd && r.contractEnd < today) r.notes.push('계약 종료일 경과');
+    const dups = D.applicants.filter(a => sameStaff(a, r));
+    r.existing = dups[0] ? dups[0].id : '';
+    if(dups.length){ const same = D.applications.find(x => dups.some(d => d.id === x.applicantId) && x.hiredAt === r.hiredAt); if(same){ r.notes.push('이미 가져온 기록 · 제외'); r.on = false; } else r.notes.push('기존 인원과 연결 (재입사)'); }
+    else if(out.some(o => o !== r && sameStaff(o, r))) r.notes.push('파일 내 재입사 기록 · 한 사람으로 합침');
+    if(r.leftAt && r.hiredAt && monthsBetween(r.hiredAt, r.leftAt) >= 23){ r.leftReason = '계약만료'; r.notes.push('23개월 이상 근무 후 퇴사 → 계약만료로 분류'); }
+  });
+  return out;
+}
+function ledgerImport(){
+  let recs = []; const dlg = $('#dlg'); dlg.classList.add('wide');
+  dlg.innerHTML = `<form><h3>인사대장 가져오기</h3>
+    <div class="drop" id="ldrop">스텝관리대장 엑셀(xlsx)을 끌어다 놓거나 <b>클릭해서 선택</b><br>
+      <span class="muted" style="font-size:12px">'업체명·입사자' 머리글이 있는 모든 시트를 읽습니다 · 퇴사일 열이 있는 시트는 퇴사자로 처리 · 분홍 행은 휴직, 노란 표시는 확인 필요로 표시<br>
+      <b>주민등록번호는 생년월일만 계산하고 저장하지 않습니다</b> · 계좌번호·급여·이메일·비상연락망은 읽지 않습니다 · 파일은 PC 밖으로 나가지 않습니다</span>
+      <input type="file" id="lfile" accept=".xlsx,.xlsm" hidden></div>
+    <div id="lrev"></div>
+    <div class="btns"><button type="submit" class="primary" id="lsave" disabled>가져오기</button><button type="button" data-a="cancel">취소</button></div></form>`;
+  const f = dlg.querySelector('form'), drop = f.querySelector('#ldrop'), input = f.querySelector('#lfile');
+  dlg.addEventListener('close', () => dlg.classList.remove('wide'), { once:true });
+  f.querySelector('[data-a=cancel]').onclick = () => dlg.close();
+  drop.onclick = () => input.click();
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+  drop.ondragleave = () => drop.classList.remove('over');
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); if(e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); };
+  input.onchange = () => { if(input.files[0]) load(input.files[0]); input.value = ''; };
+  async function load(file){
+    f.querySelector('#lrev').innerHTML = '<div class="muted">읽는 중…</div>';
+    try{ recs = parseLedger(await readXlsxFull(file)); }catch(e){ f.querySelector('#lrev').innerHTML = `<div class="warn">파일을 읽지 못했습니다: ${esc(e.message)}</div>`; return; }
+    if(!recs.length){ f.querySelector('#lrev').innerHTML = '<div class="warn">\'업체명\'·\'입사자\' 머리글이 있는 시트를 찾지 못했습니다.</div>'; return; }
+    draw();
+  }
+  function draw(){
+    const bySheet = {}; recs.forEach(r => bySheet[r.sheet] = (bySheet[r.sheet] || 0) + 1);
+    const nClient = new Set(recs.map(r => clientKey(r.client))).size;
+    const chips = [...Object.entries(bySheet).map(([k, n]) => [`${k} ${n}명`, '']), [`고객사 ${nClient}곳`, ''], [`재직 ${recs.filter(r => !r.leftAt).length}`, ''], [`퇴사 ${recs.filter(r => r.leftAt).length}`, ''],
+      [`휴직 ${recs.filter(r => r.onLeave).length}`, ''], [`확인 필요 ${recs.filter(r => r.flag || r.notes.includes('계약 종료일 경과')).length}`, 'warn']];
+    f.querySelector('#lrev').innerHTML = `<div class="imp-sum">${chips.map(([t, c]) => `<span class="chip ${c}">${esc(t)}</span>`).join('')}</div>
+      <div class="rv"><table><tr><th style="width:28px"></th><th>시트</th><th>고객사</th><th>이름</th><th>생년월일</th><th>연락처</th><th>입사일</th><th>계약 종료</th><th style="width:140px">퇴사일</th><th>구분</th><th>확인 사항</th></tr>
+      ${recs.map((r, i) => `<tr class="${r.onLeave ? 'leave' : ''} ${r.flag ? 'flag' : ''} ${r.on ? '' : 'off'}"><td><input type="checkbox" data-i="${i}" data-k="on" ${r.on ? 'checked' : ''}></td>
+        <td class="muted">${esc(r.sheet)}</td><td>${esc(r.client)}</td><td><b>${esc(r.name)}</b></td><td class="muted">${esc(r.birth)}</td><td>${esc(r.phone)}</td>
+        <td>${esc(r.hiredAt)}</td><td class="muted">${esc(r.contractEnd)}</td><td><input type="date" data-i="${i}" data-k="leftAt" value="${esc(r.leftAt)}"></td>
+        <td>${r.leftAt ? badge(r.leftReason === '계약만료' ? '계약만료' : '퇴사') : r.onLeave ? badge('휴직') : badge('재직')} <span class="muted">${esc(r.kind)}</span></td><td class="warn">${r.notes.map(esc).join('<br>')}</td></tr>`).join('')}</table></div>
+      <div class="muted" style="font-size:12px;margin-top:8px">노란 표시 인원은 실제 퇴사했다면 퇴사일을 입력하세요 (계약 종료일을 넣으면 됩니다). 고객사별로 '대장 이관' 공고가 자동으로 만들어집니다.</div>`;
+    f.querySelectorAll('#lrev [data-k]').forEach(el => el.onchange = () => { const r = recs[+el.dataset.i];
+      if(el.dataset.k === 'on') r.on = el.checked; else { r.leftAt = el.value; if(r.leftAt) r.onLeave = false; r.leftReason = r.leftAt && monthsBetween(r.hiredAt, r.leftAt) >= 23 ? '계약만료' : ''; } draw(); });
+    f.querySelector('#lsave').disabled = !recs.some(r => r.on);
+    f.querySelector('#lsave').textContent = `${recs.filter(r => r.on).length}명 가져오기`;
+  }
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const sel = recs.filter(r => r.on && r.hiredAt);
+    if(sel.some(r => r.leftAt && r.leftAt < r.hiredAt)){ alert('퇴사일이 입사일보다 빠른 행이 있습니다.'); return; }
+    const postCache = {};
+    const clientOf = name => { let c = D.clients.find(x => clientKey(x.name) === clientKey(name)); if(!c){ c = { id:uid(), name:normClient(name), site:'', contact:'', phone:'', memo:'인사대장에서 가져옴', createdAt:now() }; D.clients.push(c); } return c; };
+    sel.forEach(r => {
+      const c = clientOf(r.client); const title = `${r.kind ? r.kind + ' ' : ''}파견 (대장 이관)`; const key = c.id + '|' + title;
+      let p = postCache[key] || D.postings.find(x => x.clientId === c.id && x.title === title);
+      if(!p){ p = { id:uid(), clientId:c.id, title, headcount:'', type:'파견', location:'', pay:'', status:'마감', memo:'스텝관리대장에서 가져온 기존 인원', createdAt:r.hiredAt + 'T00:00:00Z' }; D.postings.push(p); }
+      if(r.hiredAt + 'T00:00:00Z' < p.createdAt) p.createdAt = r.hiredAt + 'T00:00:00Z';
+      postCache[key] = p;
+      let ap = D.applicants.find(a => sameStaff(a, r));
+      if(!ap){ ap = { id:uid(), name:r.name, phone:r.phone, birth:r.birth, region:r.region, certs:'', career:'', memo:'', createdAt:r.hiredAt + 'T00:00:00Z' }; D.applicants.push(ap); }
+      else ['phone','birth','region'].forEach(k => { if(!ap[k] && r[k]) ap[k] = r[k]; });
+      D.applications.push({ id:uid(), postingId:p.id, applicantId:ap.id, status: r.leftAt ? '중도이탈' : '입사', interviewAt:'', memo: r.reason ? '파견사유: ' + r.reason : '',
+        hiredAt:r.hiredAt, leftAt:r.leftAt || '', leftReason:r.leftAt ? (r.leftReason || '') : '', contractEnd:r.contractEnd || '', onLeave: !!r.onLeave && !r.leftAt, createdAt:r.hiredAt + 'T00:00:00Z', updatedAt:now() });
+    });
+    dlg.close(); S.an.year = 'all'; S.tab = 'analytics'; await commit(); toast(`${sel.length}명을 가져왔습니다`);
+  };
+  dlg.showModal();
+}
+
 // ===== 개인 근속 타임라인 =====
 function tenureTimeline(x){
   const apps = D.applications.filter(a => a.applicantId === x.id).sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
@@ -1403,15 +1561,17 @@ function hireRecs(f = {}){
 function retention(recs, n){
   const today = ymd(new Date());
   const elig = recs.filter(r => addMonths(r.a.hiredAt, n) <= today);
-  const kept = elig.filter(r => !r.a.leftAt || r.a.leftAt >= addMonths(r.a.hiredAt, n));
+  const kept = elig.filter(r => !r.a.leftAt || r.a.leftAt >= addMonths(r.a.hiredAt, n) || r.a.leftReason === '계약만료');
   return { n: elig.length, k: kept.length, pct: elig.length ? Math.round(kept.length / elig.length * 100) : null };
 }
 function quitStats(recs){
-  const left = recs.filter(r => r.a.leftAt);
+  const allLeft = recs.filter(r => r.a.leftAt);
+  const expired = allLeft.filter(r => r.a.leftReason === '계약만료');
+  const left = allLeft.filter(r => r.a.leftReason !== '계약만료');
   const early = left.filter(r => r.a.leftAt < addMonths(r.a.hiredAt, 3));
-  return { hires: recs.length, left: left.length, early: early.length,
+  return { hires: recs.length, left: left.length, expired: expired.length, early: early.length,
     rate: recs.length ? Math.round(left.length / recs.length * 100) : null, earlyRate: recs.length ? Math.round(early.length / recs.length * 100) : null,
-    active: recs.length - left.length };
+    active: recs.length - allLeft.length };
 }
 const rateCell = (pct, good, sub) => pct == null ? `<span class="muted">-</span>${sub ? `<span class="rsub">${sub}</span>` : ''}` :
   `<span class="ratec" style="background:color-mix(in srgb,${good ? 'var(--pri)' : 'var(--danger)'} ${Math.round(8 + pct * 0.32)}%,transparent);color:${good ? 'var(--pri)' : 'var(--danger)'}">${pct}%</span>${sub ? `<span class="rsub">${sub}</span>` : ''}`;
@@ -1424,7 +1584,7 @@ function analytics(){
   const label = Y === 'all' ? '전체 기간' : `${Y}년`;
   const tiles = `<div class="tiles">
     <div class="tile"><div class="tl">${ic('post')}공고</div><div class="tv">${postN}<small>건</small></div><div class="ts">${label} 등록</div></div>
-    <div class="tile"><div class="tl">${ic('user')}입사 인원</div><div class="tv">${q.hires}<small>명</small></div><div class="ts">현재 재직 ${q.active}명 · 퇴사 ${q.left}명</div></div>
+    <div class="tile"><div class="tl">${ic('user')}입사 인원</div><div class="tv">${q.hires}<small>명</small></div><div class="ts">재직 ${q.active} · 중도퇴사 ${q.left} · 계약만료 ${q.expired}</div></div>
     <div class="tile"><div class="tl">${ic('alert')}중도퇴사율</div><div class="tv">${q.rate ?? '-'}<small>${q.rate == null ? '' : '%'}</small></div><div class="ts">3개월 내 조기퇴사 ${q.earlyRate ?? '-'}${q.earlyRate == null ? '' : '%'} (${q.early}명)</div></div>
     <div class="tile"><div class="tl">${ic('chart')}근속율</div><div class="ret3">${rets.map((r, i) => `<div>${r.pct ?? '-'}${r.pct == null ? '' : '<span style="font-size:13px">%</span>'}<small>${RET_M[i]}개월 (${r.k}/${r.n})</small></div>`).join('')}</div></div>
   </div>`;
@@ -1432,10 +1592,10 @@ function analytics(){
   const rows = D.clients.map(c => { const rc = hireRecs({ year: Y, client: c.id }); return { c, rc, q: quitStats(rc), rets: RET_M.map(n => retention(rc, n)), posts: D.postings.filter(p => p.clientId === c.id && inY(p.createdAt)).length }; })
     .filter(r => r.posts || r.rc.length).sort((a, b) => b.q.hires - a.q.hires || b.posts - a.posts);
   const sub = r => r.n ? `${r.k}/${r.n}명` : '도달 전';
-  const table = rows.length ? `<table class="tbl"><thead><tr><th>고객사</th><th class="num">공고</th><th class="num">입사</th><th class="num">재직</th><th class="num">퇴사</th><th class="num">중도퇴사율</th><th class="num">3개월 내 퇴사</th>${RET_M.map(n => `<th class="num">${n}개월 근속</th>`).join('')}</tr></thead><tbody>
-    ${rows.map(r => `<tr class="click" onclick="openPanel('client','${r.c.id}')"><td><b>${esc(r.c.name)}</b></td><td class="num">${r.posts}</td><td class="num">${r.q.hires}</td><td class="num">${r.q.active}</td><td class="num">${r.q.left}</td>
+  const table = rows.length ? `<table class="tbl"><thead><tr><th>고객사</th><th class="num">공고</th><th class="num">입사</th><th class="num">재직</th><th class="num">중도퇴사</th><th class="num">계약만료</th><th class="num">중도퇴사율</th><th class="num">3개월 내 퇴사</th>${RET_M.map(n => `<th class="num">${n}개월 근속</th>`).join('')}</tr></thead><tbody>
+    ${rows.map(r => `<tr class="click" onclick="openPanel('client','${r.c.id}')"><td><b>${esc(r.c.name)}</b></td><td class="num">${r.posts}</td><td class="num">${r.q.hires}</td><td class="num">${r.q.active}</td><td class="num">${r.q.left}</td><td class="num">${r.q.expired}</td>
       <td class="num">${rateCell(r.q.rate, false)}</td><td class="num">${rateCell(r.q.earlyRate, false, r.q.early ? r.q.early + '명' : '')}</td>${r.rets.map(x => `<td class="num">${rateCell(x.pct, true, sub(x))}</td>`).join('')}</tr>`).join('')}</tbody>
-    <tfoot><tr><td>합계</td><td class="num">${postN}</td><td class="num">${q.hires}</td><td class="num">${q.active}</td><td class="num">${q.left}</td><td class="num">${q.rate ?? '-'}${q.rate == null ? '' : '%'}</td><td class="num">${q.earlyRate ?? '-'}${q.earlyRate == null ? '' : '%'}</td>${rets.map(x => `<td class="num">${x.pct ?? '-'}${x.pct == null ? '' : '%'}</td>`).join('')}</tr></tfoot></table>`
+    <tfoot><tr><td>합계</td><td class="num">${postN}</td><td class="num">${q.hires}</td><td class="num">${q.active}</td><td class="num">${q.left}</td><td class="num">${q.expired}</td><td class="num">${q.rate ?? '-'}${q.rate == null ? '' : '%'}</td><td class="num">${q.earlyRate ?? '-'}${q.earlyRate == null ? '' : '%'}</td>${rets.map(x => `<td class="num">${x.pct ?? '-'}${x.pct == null ? '' : '%'}</td>`).join('')}</tr></tfoot></table>`
     : '<div class="empty">이 기간에 입사 기록이 없습니다 · 입사 처리 시 입사일이 기록됩니다</div>';
   // 코호트 히트맵
   const COLS = [1, 2, 3, 6, 9, 12, 18, 24];
@@ -1448,10 +1608,11 @@ function analytics(){
           : `<div class="hc" title="${m} 입사 ${r.n}명 중 ${c}개월 시점 재직 ${r.k}명" style="background:color-mix(in srgb,var(--pri) ${Math.round(10 + r.pct * 0.8)}%,var(--panel));color:${r.pct >= 55 ? 'var(--on-pri)' : 'var(--text)'}">${r.pct}%</div>`; }).join(''); }).join('')}</div>
     <div class="legend" style="margin-top:12px">재직 비율 낮음 <i style="background:color-mix(in srgb,var(--pri) 15%,var(--panel))"></i><i style="background:color-mix(in srgb,var(--pri) 50%,var(--panel))"></i><i style="background:var(--pri)"></i> 높음 · <i class="na" style="background:repeating-linear-gradient(45deg,var(--soft) 0 4px,var(--soft2) 4px 8px)"></i> 아직 도달 전</div>`
     : '<div class="empty">표시할 입사 기록이 없습니다</div>';
-  const yearSel = `<div class="seg">${['all', ...years].map(y => `<button class="${Y === y ? 'on' : ''}" onclick="S.an.year='${y}';render()">${y === 'all' ? '전체' : y}</button>`).join('')}</div>`;
+  const yearSel = years.length <= 3 ? `<div class="seg">${['all', ...years].map(y => `<button class="${Y === y ? 'on' : ''}" onclick="S.an.year='${y}';render()">${y === 'all' ? '전체' : y}</button>`).join('')}</div>`
+    : `<select class="sel" onchange="S.an.year=this.value;render()">${['all', ...years].map(y => `<option value="${y}" ${Y === y ? 'selected' : ''}>${y === 'all' ? '전체 기간' : y + '년'}</option>`).join('')}</select>`;
   return pageHead('실적 분석', '입사일·퇴사일 기준 · 근속율 = 입사 후 N개월 시점에 재직 중인 비율 (해당 시점이 지난 인원만 집계)', yearSel) + tiles +
-    `<div class="card"><div class="card-h"><div><h2>고객사별 실적</h2><p>${label} 입사자 기준 · 중도퇴사율 = 입사자 중 현재까지 퇴사한 비율</p></div></div><div class="card-b" style="overflow-x:auto;padding:12px 0 6px">${table}</div></div>
-    <div class="card"><div class="card-h"><div><h2>입사월별 근속 코호트</h2><p>같은 달 입사자가 몇 개월 뒤 얼마나 남아 있는지</p></div>
+    `<div class="card"><div class="card-h"><div><h2>고객사별 실적</h2><p>${label} 입사자 기준 · 중도퇴사율 = 입사자 중 계약 만료 전 퇴사한 비율 · 계약만료(2년) 퇴사는 근속율에서 완주로 집계</p></div></div><div class="card-b" style="overflow-x:auto;padding:12px 0 6px">${table}</div></div>
+    <div class="card"><div class="card-h"><div><h2>입사월별 근속 코호트</h2><p>같은 달 입사자가 몇 개월 뒤 얼마나 남아 있는지 · 최근 24개 입사월 · 계약만료 퇴사는 재직으로 집계</p></div>
       <select class="sel" style="margin-left:auto" onchange="S.an.client=this.value;render()"><option value="">전체 고객사</option>${D.clients.map(c => `<option value="${c.id}" ${S.an.client === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
       <div class="card-b" style="overflow-x:auto">${heat}</div></div>`;
 }
@@ -1527,7 +1688,7 @@ async function cmdStatus(appId, st, d){
 async function cmdSchedule(pid, kind, v){ D.schedules.push({ id:uid(), postingId:pid, kind, datetime:v, note:'' }); await commit(); toast(`${byId(D.postings, pid).title} ${kind} ${fmtDT(v.slice(0, 10), v.slice(11))} 등록됨`); }
 const CMDS = () => [
   ['공고 등록', 'plus', () => editPosting()], ['지원자 등록', 'plus', () => editApplicant().then(id => id && goto('applicants', id))],
-  ['고객사 등록', 'plus', () => editClient().then(id => id && goto('clients', id))], ['이력서 일괄 등록', 'import', () => bulkImport()],
+  ['고객사 등록', 'plus', () => editClient().then(id => id && goto('clients', id))], ['이력서 일괄 등록', 'import', () => bulkImport()], ['인사대장 가져오기', 'import', () => ledgerImport()],
   ['대시보드로 이동', 'dash', () => goTab('dashboard')], ['캘린더로 이동', 'cal', () => goTab('calendar')],
   ['공고 목록', 'post', () => goTab('postings')], ['지원자 목록', 'user', () => goTab('applicants')], ['고객사 목록', 'client', () => goTab('clients')],
   ...(typeof analytics === 'function' ? [['실적 분석', 'dash', () => goTab('analytics')]] : []),
