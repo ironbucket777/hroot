@@ -3,27 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HRoot · 파견 인력 운영</title>
-<meta name="theme-color" content="#2c3530">
+<title>HROOT · 파견 인력 운영</title>
+<meta name="theme-color" content="#2e2a27">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <script>/* 앱 설치(PWA)는 https·localhost에서만: 파일로 열 때는 연결하지 않음 */
 if(location.protocol !== 'file:'){ const m = document.createElement('link'); m.rel = 'manifest'; m.href = 'manifest.webmanifest'; document.head.appendChild(m); }</script>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232c3530'/%3E%3Cg transform='translate(6 6) scale(.81)'%3E%3Crect x='11' y='35' width='11' height='15' rx='3' fill='%23f3efe6'/%3E%3Crect x='26.5' y='26' width='11' height='24' rx='3' fill='%23f3efe6'/%3E%3Crect x='42' y='17' width='11' height='33' rx='3' fill='%23f3efe6'/%3E%3Ccircle cx='16.5' cy='28.5' r='4.6' fill='%238fb39a'/%3E%3Ccircle cx='32' cy='19.5' r='4.6' fill='%238fb39a'/%3E%3Ccircle cx='47.5' cy='10.5' r='4.6' fill='%238fb39a'/%3E%3Crect x='5' y='47' width='54' height='11' rx='5.5' fill='%238fb39a'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23c97a55'/%3E%3Cstop offset='1' stop-color='%23934529'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Cg transform='translate(9 8) scale(.72)' fill='%23fff'%3E%3Cpath d='M32 56C22 54 11.5 44 11 29C21.5 30.5 29.5 39.5 32 56Z'/%3E%3Cpath d='M32 56C42 54 52.5 44 53 29C42.5 30.5 34.5 39.5 32 56Z'/%3E%3Cpath d='M32 56C25.5 47 25.5 33 32 24.5C38.5 33 38.5 47 32 56Z' opacity='.8'/%3E%3Ccircle cx='32' cy='14' r='6.6'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
-:root,[data-theme="sage"]{
-  --side:#2c3530;--side-2:#37423b;--side-3:#414d45;--side-t:#aeb8b0;--side-line:#3b463f;
-  --bg:#f5f3ed;--panel:#fffdf9;--soft:#f9f7f2;--soft2:#f2efe8;--chip:#ebe8e0;--line:#e5e1d7;--line-2:#eeebe4;
-  --text:#2a2d2a;--sub:#74776f;--faint:#a5a89f;
-  --pri:#587a62;--pri-h:#476650;--pri-bg:#e7eee7;--pri-line:#c9d8cb;
-  --on-pri:#fff;--danger:#b4533f;--memo:#fbf6e9;--memo-line:#eee3c6;--shadow:0 12px 32px rgba(40,44,38,.12);
-}
-[data-theme="terra"]{
+
+:root,[data-theme="terra"]{
   --side:#2e2a27;--side-2:#3b3632;--side-3:#47413c;--side-t:#b8afa7;--side-line:#433d38;
   --bg:#f3f1ee;--panel:#ffffff;--soft:#f9f8f6;--soft2:#f2efeb;--chip:#ebe7e2;--line:#e4dfd9;--line-2:#eeebe7;
   --text:#2a2725;--sub:#78716b;--faint:#aaa39c;
   --pri:#b0603f;--pri-h:#984f32;--pri-bg:#f6e9e2;--pri-line:#e8cbbd;
   --on-pri:#fff;--danger:#b4433d;--memo:#fbf6ea;--memo-line:#efe3c7;--shadow:0 12px 32px rgba(46,42,39,.12);
+}
+[data-theme="sage"]{
+  --side:#2c3530;--side-2:#37423b;--side-3:#414d45;--side-t:#aeb8b0;--side-line:#3b463f;
+  --bg:#f5f3ed;--panel:#fffdf9;--soft:#f9f7f2;--soft2:#f2efe8;--chip:#ebe8e0;--line:#e5e1d7;--line-2:#eeebe4;
+  --text:#2a2d2a;--sub:#74776f;--faint:#a5a89f;
+  --pri:#587a62;--pri-h:#476650;--pri-bg:#e7eee7;--pri-line:#c9d8cb;
+  --on-pri:#fff;--danger:#b4533f;--memo:#fbf6e9;--memo-line:#eee3c6;--shadow:0 12px 32px rgba(40,44,38,.12);
 }
 [data-theme="dark"]{
   --side:#121417;--side-2:#1c2025;--side-3:#252a30;--side-t:#8c939b;--side-line:#23282e;
@@ -371,7 +372,7 @@ dialog.cmdk{width:min(680px,94vw);margin-top:12vh;padding:0;overflow:hidden;back
 .prog{display:flex;align-items:center;gap:8px}
 .prog .bar{flex:1;min-width:50px}
 
-.demo-tag{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;padding:5px 6px 5px 12px;border-radius:999px;background:color-mix(in srgb,#a8701c 15%,transparent);color:#8a5a12}
+.demo-tag{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;padding:5px 6px 5px 12px;border-radius:999px;background:color-mix(in srgb,#a8701c 15%,transparent);color:#8a5a12}
 [data-theme="dark"] .demo-tag{color:#e0b060}
 .demo-tag button{padding:2px 8px;font-size:11px;border-radius:999px}
 #demoBtn{border-style:dashed}
@@ -379,11 +380,12 @@ dialog.cmdk{width:min(680px,94vw);margin-top:12vh;padding:0;overflow:hidden;back
 /* 브랜드 */
 .mark{display:block}
 .brand .logo{background:none;width:34px;height:34px;color:#f3efe6}
+.brand .logo{color:color-mix(in srgb,var(--pri) 62%,#fff) !important}
 .brand .logo .mark{width:30px;height:30px}
 .wm{font-weight:800;letter-spacing:-.02em}
 .wm i{font-style:normal;color:var(--pri)}
 .brand .wm i{color:color-mix(in srgb,var(--pri) 55%,#fff)}
-#start .logo{background:none;color:var(--text);width:56px;height:56px}
+#start .logo{background:none;color:var(--pri);width:56px;height:56px}
 #start .logo .mark{width:56px;height:56px}
 #start h1.wm{font-size:28px;margin:12px 0 2px}
 #start .tagline{color:var(--sub);font-size:13px;margin:0 0 16px !important}
@@ -393,44 +395,60 @@ dialog.cmdk{width:min(680px,94vw);margin-top:12vh;padding:0;overflow:hidden;back
 #splash.hide{opacity:0;visibility:hidden}
 #splashStage{width:min(380px,80vw);height:300px;display:grid;place-items:center;color:var(--text)}
 #splashStage canvas{display:block}
-.sp-word{font-size:40px;font-weight:800;letter-spacing:-.03em;color:var(--text);opacity:0;animation:spUp .8s .5s ease forwards}
+.sp-word{font-size:38px;font-weight:800;letter-spacing:.08em;color:var(--text);opacity:0;animation:spUp .8s .5s ease forwards}
 .sp-word i{font-style:normal;color:var(--pri)}
 .sp-tag{font-size:14px;color:var(--sub);letter-spacing:.02em;opacity:0;animation:spUp .8s .8s ease forwards}
 .sp-bar{width:140px;height:2px;border-radius:2px;background:var(--line);margin-top:22px;overflow:hidden;opacity:0;animation:spUp .6s 1s ease forwards}
-.sp-bar i{display:block;height:100%;width:0;background:var(--pri);animation:spLoad 2.2s .3s cubic-bezier(.4,0,.2,1) forwards}
+.sp-bar i{display:block;height:100%;width:0;background:var(--pri);animation:spLoad 4.2s .3s cubic-bezier(.4,0,.2,1) forwards}
 @keyframes spUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes spLoad{to{width:100%}}
 .sp2d{perspective:700px}
 .sp2d .mark{width:150px;height:150px;animation:spSpin 3.2s linear infinite;transform-style:preserve-3d}
 @keyframes spSpin{to{transform:rotateY(360deg)}}
 @media (prefers-reduced-motion: reduce){.sp2d .mark{animation:none}}
+
+.mapwrap{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:12px}
+.mapwrap summary{cursor:pointer;font-weight:600;font-size:13px}
+.mapbox{border-top:1px solid var(--line-2);padding:10px 0}
+.mapbox:first-of-type{border-top:none}
+.mapbox .mh{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.maps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.maps label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--sub)}
+.maps select,.maps input{padding:4px 6px;font-size:12px}
+.maps select.ok{border-color:var(--pri-line)}
+.maps select.miss{border-color:var(--danger);background:color-mix(in srgb,var(--danger) 6%,var(--panel))}
+
+.demo-note{font-size:11.5px !important;line-height:1.55 !important;color:var(--sub);margin:2px 0 0 !important;text-align:center}
+.demo-warn{display:flex;gap:8px;align-items:center;font-size:12.5px;padding:10px 14px;border-radius:10px;margin-bottom:14px;background:color-mix(in srgb,#a8701c 12%,transparent);color:#8a5a12}
+[data-theme="dark"] .demo-warn{color:#e0b060}
 </style>
 </head>
 <body>
 <div id="splash" aria-hidden="true" onclick="splashSkip()">
   <div id="splashStage"></div>
-  <div class="sp-word"><i>HR</i>oot</div>
-  <div class="sp-tag">HR이 있어야, 회사가 있다</div>
+  <div class="sp-word"><i>HR</i>OOT</div>
+  <div class="sp-tag">사람이 기업의 뿌리입니다</div>
   <div class="sp-bar"><i></i></div>
 </div>
 
 <div id="start">
-  <div class="logo"><svg class="mark" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><rect x="11" y="35" width="11" height="15" rx="3" fill="currentColor"/><rect x="26.5" y="26" width="11" height="24" rx="3" fill="currentColor"/><rect x="42" y="17" width="11" height="33" rx="3" fill="currentColor"/><circle cx="16.5" cy="28.5" r="4.6" fill="var(--pri)"/><circle cx="32" cy="19.5" r="4.6" fill="var(--pri)"/><circle cx="47.5" cy="10.5" r="4.6" fill="var(--pri)"/><rect x="5" y="47" width="54" height="11" rx="5.5" fill="var(--pri)"/></svg></div>
-  <h1 class="wm"><i>HR</i>oot</h1>
-  <p class="tagline">HR이 있어야, 회사가 있다 · 파견 인력 운영 HRMS</p>
+  <div class="logo"><svg class="mark" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><path d="M32 56C22 54 11.5 44 11 29C21.5 30.5 29.5 39.5 32 56Z" fill="currentColor"/><path d="M32 56C42 54 52.5 44 53 29C42.5 30.5 34.5 39.5 32 56Z" fill="currentColor"/><path d="M32 56C25.5 47 25.5 33 32 24.5C38.5 33 38.5 47 32 56Z" fill="currentColor" opacity=".78"/><circle cx="32" cy="14" r="6.6" fill="currentColor"/></svg></div>
+  <h1 class="wm"><i>HR</i>OOT</h1>
+  <p class="tagline">사람이 기업의 뿌리입니다 · 파견 인력 운영 HRMS</p>
   <p>데이터를 저장할 PC 폴더를 선택하세요. 폴더 안에 <b>data.json</b>(전체 데이터)과 <b>docs/</b>(지원자 서류)가 만들어집니다. 폴더를 통째로 복사하면 백업됩니다.</p>
   <p id="startMsg" class="muted"></p>
   <div class="btns">
     <button id="reopenBtn" class="primary" hidden onclick="reopen()"></button>
     <button id="pickBtn" onclick="pick()">데이터 폴더 선택</button>
     <button id="demoBtn" onclick="startDemo()">체험 모드로 둘러보기 (가상 데이터 · 저장 안 됨)</button>
+    <p class="demo-note">체험 모드의 인물·인원·실적 데이터는 모두 <b>허구</b>입니다. 기업명은 동남권 지역 예시로만 쓰였으며 실제 기업과 아무 관계가 없습니다.</p>
   </div>
   <p id="diag" class="diag"></p>
 </div>
 
 <div id="app" hidden>
   <aside class="side">
-    <div class="brand"><span class="logo"><svg class="mark" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect x="11" y="35" width="11" height="15" rx="3" fill="currentColor"/><rect x="26.5" y="26" width="11" height="24" rx="3" fill="currentColor"/><rect x="42" y="17" width="11" height="33" rx="3" fill="currentColor"/><circle cx="16.5" cy="28.5" r="4.6" fill="var(--pri)"/><circle cx="32" cy="19.5" r="4.6" fill="var(--pri)"/><circle cx="47.5" cy="10.5" r="4.6" fill="var(--pri)"/><rect x="5" y="47" width="54" height="11" rx="5.5" fill="var(--pri)"/></svg></span><div><b class="wm" style="font-size:17px"><i>HR</i>oot</b><small>파견 인력 운영</small></div></div>
+    <div class="brand"><span class="logo"><svg class="mark" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><path d="M32 56C22 54 11.5 44 11 29C21.5 30.5 29.5 39.5 32 56Z" fill="currentColor"/><path d="M32 56C42 54 52.5 44 53 29C42.5 30.5 34.5 39.5 32 56Z" fill="currentColor"/><path d="M32 56C25.5 47 25.5 33 32 24.5C38.5 33 38.5 47 32 56Z" fill="currentColor" opacity=".78"/><circle cx="32" cy="14" r="6.6" fill="currentColor"/></svg></span><div><b class="wm" style="font-size:16px;letter-spacing:.04em"><i>HR</i>OOT</b><small>파견 인력 운영</small></div></div>
     <div class="sec">채용 관리</div>
     <button class="nv" data-tab="dashboard" data-ic="dash" onclick="goTab('dashboard')"><span>대시보드</span><em id="alertDot" hidden></em></button>
     <button class="nv" data-tab="calendar" data-ic="cal" onclick="goTab('calendar')"><span>캘린더</span></button>
@@ -1605,32 +1623,73 @@ function xlDate(v){
 const sameStaff = (a, r) => a.name === r.name && ((a.birth && a.birth === r.birth) || (r.phone && a.phone === r.phone));
 const normClient = n => String(n || '').replace(/\s+/g, ' ').trim();
 const clientKey = n => normClient(n).replace(/㈜|\(주\)|주식회사|\s/g, '');
-function parseLedger(sheets){
-  const out = [];
+// 머리글 동의어: 회사마다 다른 대장 양식을 머리글 이름으로 인식
+const LEDGER_FIELDS = {
+  name:['입사자','성명','이름','사원명','근로자명','근로자성명','근로자','파견근로자','직원명','파견자','대상자','성명(한글)','name'],
+  client:['업체명','고객사','고객사명','사용사업주','사용사업체','사용업체','파견처','파견사업장','근무처','근무지','사업장','현장명','거래처','파견업체','소속','소속사업장','company'],
+  rrn:['주민등록번호','주민번호'], birth:['생년월일','생일'],
+  phone:['연락전화','연락처','휴대폰','핸드폰','휴대전화','전화번호','휴대폰번호','핸드폰번호','HP'],
+  addr:['주소','거주지','현주소','주소지'],
+  kind:['근무구분','직무','파견업무','담당업무','직종','업무내용','직군','업무'],
+  reason:['파견사유'],
+  start:['자격취득일','입사일','입사일자','계약시작일','근무시작일','파견시작일','파견개시일','채용일','투입일','시작일'],
+  end:['최종종료일','계약종료일','계약만료일','파견종료일','파견만료일','만료일','종료일'],
+  left:['퇴사일','퇴직일','퇴사일자','퇴직일자','이직일','상실일'],
+  status:['재직여부','재직상태','재직구분','근무상태','상태'],
+  leftReason:['퇴사사유','퇴직사유','이직사유']
+};
+const LF_LABEL = { name:'이름', client:'고객사', start:'입사일', end:'계약 종료일', left:'퇴사일', status:'재직 상태', phone:'연락처', rrn:'주민번호(생년월일만 계산)', birth:'생년월일', addr:'주소', kind:'직무', leftReason:'퇴사 사유' };
+const nh = v => String(v || '').replace(/[\s()（）\[\]·:：*]/g, '').toLowerCase();
+function matchField(text){
+  const t = nh(text); if(!t || t.length > 14) return null;
+  for(const [f, syn] of Object.entries(LEDGER_FIELDS)) if(syn.some(x => t === nh(x))) return f;
+  for(const [f, syn] of Object.entries(LEDGER_FIELDS)) if(syn.some(x => nh(x).length >= 3 && t.includes(nh(x)))) return f;
+  return null;
+}
+function detectHeader(R){
+  let best = { r:-1, n:0 };
+  for(let r = 1; r < Math.min(R.length, 30); r++){
+    const found = new Set(); [R[r], R[r + 1]].forEach(row => (row || []).forEach(c => { const f = c && matchField(c.v); if(f) found.add(f); }));
+    if(found.has('name') && found.size >= 3 && found.size > best.n) best = { r, n:found.size };
+  }
+  return best.r;
+}
+const colName = c => { let n = c + 1, s = ''; while(n){ s = String.fromCharCode(65 + (n - 1) % 26) + s; n = Math.floor((n - 1) / 26); } return s; };
+function parseLedger(sheets, overrides = {}){
+  const out = [], metas = [];
   sheets.forEach(sh => {
-    const R = sh.rows; let hr = -1;
-    for(let r = 1; r < Math.min(R.length, 20); r++){ const vals = (R[r] || []).map(c => c && c.v); if(vals.includes('입사자') && vals.includes('업체명')){ hr = r; break; } }
-    if(hr < 0) return;
+    const R = sh.rows; let hr = detectHeader(R), guessed = false;
+    if(hr < 0){ for(let r = 1; r < Math.min(R.length, 30); r++){ if((R[r] || []).filter(c => c && c.v && !/^[\d.\-\s]+$/.test(c.v)).length >= 3){ hr = r; guessed = true; break; } } }
+    if(hr < 0){ metas.push({ sheet:sh.name, hr:-1 }); return; }
     const col = {}; const H = R[hr] || [], H2 = R[hr + 1] || [];
-    const len = Math.max(H.length, H2.length);
+    const len = Math.max(H.length, H2.length); const headers = [];
     for(let c = 0; c < len; c++){ const a = cellV(H, c).replace(/\s/g, ''), b = cellV(H2, c).replace(/\s/g, '');
-      if(a === '업체명') col.client = c; if(a === '입사자') col.name = c; if(a === '주민등록번호') col.rrn = c; if(a === '연락전화') col.phone = c;
-      if(a === '주소') col.addr = c; if(a === '근무구분') col.kind = c; if(a === '파견사유') col.reason = c; if(a === '퇴사일') col.left = c; if(a === '생년') col.byear = c;
-      if(b === '자격취득일' || (a === '계약기간' && col.start == null)) col.start = c; if(b === '최종종료일') col.end = c;
+      const label = [cellV(H, c), cellV(H2, c)].filter(Boolean).join(' / '); if(label) headers.push({ c, label });
+      const f = matchField(b) || matchField(a); if(f && col[f] == null) col[f] = c;
       const sq = b.match(/^(\d)차계약$/); if(sq){ col.curSeq = +sq[1]; (col.seqs ??= {})[col.curSeq] = { start:c, docs:{} }; }
       else if(col.curSeq && CONTRACT_DOCS.includes(b)) col.seqs[col.curSeq].docs[b] = c;
       else if(!col.curSeq){ const ed = { '이력서':'이력서','등본':'등본','통장사본':'통장사본','서약서':'서약서','오리엔테이션':'오리엔테이션','개인정보':'개인정보 동의','안전교육':'안전교육','18세이상여성야업':'여성 야간근로 동의' }[b]; if(ed) (col.entry ??= {})[ed] = c; } }
-    if(col.name == null || col.client == null) return;
-    const isLeftSheet = col.left != null;
-    for(let r = hr + 2; r < R.length; r++){
-      const row = R[r]; const name = cellV(row, col.name).replace(/\s/g, ''); if(!name || !/[가-힣A-Za-z]/.test(name)) continue;
+    const ov = overrides[sh.name] || {};
+    Object.keys(LF_LABEL).forEach(f => { if(ov[f] !== undefined) col[f] = ov[f] === '' ? null : +ov[f]; });
+    const clientText = ov.clientText != null ? ov.clientText : (col.client == null ? (/퇴사|퇴직|sheet\d*$/i.test(sh.name) ? '' : sh.name) : '');
+    const auto = {}; Object.keys(LF_LABEL).forEach(f => auto[f] = col[f]);
+    metas.push({ sheet:sh.name, hr, guessed, headers, col:auto, clientText, noClient: col.client == null });
+    if(col.name == null) return;
+    const sheetLeft = /퇴사|퇴직/.test(sh.name);
+
+    for(let r = hr + 1; r < R.length; r++){
+      const row = R[r]; const name = cellV(row, col.name).replace(/\s/g, ''); if(!name || !/[가-힣A-Za-z]/.test(name) || matchField(name)) continue;
       // 행 색: 분홍 계열(테마5·분홍 RGB) 다수 = 휴직, 노란색 = 확인 필요
       let pink = 0, yellow = 0;
       (row || []).forEach((c, ci) => { if(!c || !c.fill || ci < 1 || ci > 32) return; const f = c.fill; const rgb = (f.rgb || '').toUpperCase();
         if(rgb.endsWith('FFFF00')) yellow++; else if(f.theme === '5' || /FF(F[0-9A-F]|E[0-9A-F])(C|D|B)[0-9A-F](C|D|E)[0-9A-F]$/.test(rgb)) pink++; });
       const rrn = cellV(row, col.rrn).match(/(\d{2})(\d{2})(\d{2})\s*-?\s*([1-8])/);
-      const birth = rrn ? `${'1256'.includes(rrn[4]) ? '19' : '20'}${rrn[1]}-${rrn[2]}-${rrn[3]}` : '';
-      const start = xlDate(cellV(row, col.start)), end = xlDate(cellV(row, col.end)), left = isLeftSheet ? (xlDate(cellV(row, col.left)) || end) : '';
+      const birth = rrn ? `${'1256'.includes(rrn[4]) ? '19' : '20'}${rrn[1]}-${rrn[2]}-${rrn[3]}` : normBirth(xlDate(cellV(row, col.birth)) || cellV(row, col.birth));
+      const start = xlDate(cellV(row, col.start)), end = xlDate(cellV(row, col.end));
+      const leftCell = xlDate(cellV(row, col.left)), st = cellV(row, col.status);
+      const isLeftRow = !!leftCell || /퇴사|퇴직|이직|만료/.test(st) || (sheetLeft && col.left == null && col.status == null);
+      const left = leftCell || (isLeftRow ? end : '');
+      const isLeftSheet = isLeftRow;
       const addr = cellV(row, col.addr);
       const mark = v => /^[oOㅇ○◯√✓]$/.test(v) ? true : /^[xX×ㄴ]$/.test(v) || !v ? false : 'na';
       const docs = {}; Object.entries(col.entry || {}).forEach(([k, ci]) => docs[k] = mark(cellV(row, ci)));
@@ -1638,9 +1697,9 @@ function parseLedger(sheets){
       contracts.sort((x, y) => x.seq - y.seq).forEach((k, i, arr) => k.end = arr[i + 1] ? minusDay(arr[i + 1].start) : '');
       let endFix = end, staleEnd = false; const lastC = contracts[contracts.length - 1];
       if(lastC && end && lastC.start > end && !isLeftSheet){ endFix = ''; staleEnd = true; }
-      out.push({ sheet: sh.name, client: normClient(cellV(row, col.client)), name, birth, phone: fixPhone(cellV(row, col.phone)),
+      out.push({ sheet: sh.name, client: normClient(col.client != null ? cellV(row, col.client) : clientText) || '미지정 고객사', name, birth, phone: fixPhone(cellV(row, col.phone)),
         region: addr ? addr.split(/\s+/).slice(0, 2).join(' ') : '', kind: cellV(row, col.kind), reason: cellV(row, col.reason),
-        hiredAt: start, contractEnd: endFix, staleEnd, leftAt: left, onLeave: pink >= 8 && !left, flag: yellow > 0, on: !!start, docs, contracts });
+        hiredAt: start, contractEnd: endFix, staleEnd, leftAt: left, leftReasonIn: cellV(row, col.leftReason), onLeave: pink >= 8 && !left, flag: yellow > 0, on: !!start, docs, contracts });
     }
   });
   // 업체명 표기 통일: 한 글자만 다른 이름(숫자 차이 제외)은 더 많이 쓰인 표기로 합침
@@ -1667,15 +1726,17 @@ function parseLedger(sheets){
     r.existing = dups[0] ? dups[0].id : '';
     if(dups.length){ const same = D.applications.find(x => dups.some(d => d.id === x.applicantId) && x.hiredAt === r.hiredAt); if(same){ r.notes.push('이미 가져온 기록 · 제외'); r.on = false; } else r.notes.push('기존 인원과 연결 (재입사)'); }
     else if(out.some(o => o !== r && sameStaff(o, r))) r.notes.push('파일 내 재입사 기록 · 한 사람으로 합침');
-    if(r.leftAt && r.hiredAt && monthsBetween(r.hiredAt, r.leftAt) >= 23){ r.leftReason = '계약만료'; r.notes.push('23개월 이상 근무 후 퇴사 → 계약만료로 분류'); }
+    if(r.leftAt && r.leftReasonIn) r.leftReason = r.leftReasonIn;
+    else if(r.leftAt && r.hiredAt && monthsBetween(r.hiredAt, r.leftAt) >= 23){ r.leftReason = '계약만료'; r.notes.push('23개월 이상 근무 후 퇴사 → 계약만료로 분류'); }
+    if(r.leftAt && !r.hiredAt) r.notes.push('퇴사일만 있고 입사일 없음');
   });
-  return out;
+  return { recs: out, metas };
 }
 function ledgerImport(){
   let recs = []; const dlg = $('#dlg'); dlg.classList.add('wide');
   dlg.innerHTML = `<form><h3>인사대장 가져오기</h3>
     <div class="drop" id="ldrop">스텝관리대장 엑셀(xlsx)을 끌어다 놓거나 <b>클릭해서 선택</b><br>
-      <span class="muted" style="font-size:12px">'업체명·입사자' 머리글이 있는 모든 시트를 읽습니다 · 퇴사일 열이 있는 시트는 퇴사자로 처리 · 분홍 행은 휴직, 노란 표시는 확인 필요로 표시<br>
+      <span class="muted" style="font-size:12px">회사마다 다른 양식도 머리글 이름(성명·파견처·계약시작일 등)으로 열을 찾고, 못 찾은 열은 직접 고를 수 있습니다 · 퇴사일·재직상태 열 또는 시트 이름(퇴사)으로 퇴사자 판단 · 분홍 행은 휴직, 노란 표시는 확인 필요<br>
       <b>주민등록번호는 생년월일만 계산하고 저장하지 않습니다</b> · 계좌번호·급여·이메일·비상연락망은 읽지 않습니다 · 파일은 PC 밖으로 나가지 않습니다</span>
       <input type="file" id="lfile" accept=".xlsx,.xlsm" hidden></div>
     <div id="lrev"></div>
@@ -1688,18 +1749,30 @@ function ledgerImport(){
   drop.ondragleave = () => drop.classList.remove('over');
   drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); if(e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); };
   input.onchange = () => { if(input.files[0]) load(input.files[0]); input.value = ''; };
+  let sheetsData = null, metas = [], overrides = {};
+  function run(){ const res = parseLedger(sheetsData, overrides); recs = res.recs; metas = res.metas; draw(); }
+  window.__ledgerMap = (sheet, field, v) => { (overrides[sheet] ??= {})[field] = v; run(); };
+  function mapHtml(){
+    const KEY = ['name','client','start','end','left','status','phone','rrn','birth','kind'];
+    return metas.map(m => m.hr < 0 ? `<div class="mapbox"><b>${esc(m.sheet)}</b> <span class="muted">머리글을 찾지 못해 건너뜀 (이름 열과 다른 항목 2개 이상이 필요)</span></div>` :
+      `<div class="mapbox"><div class="mh"><b>${esc(m.sheet)}</b><span class="muted">머리글 ${m.hr}행${m.guessed ? ' (추정 · 열을 직접 골라 주세요)' : ''} · ${recs.filter(r => r.sheet === m.sheet).length}명</span></div><div class="maps">${KEY.map(f => {
+        const v = m.col[f]; const miss = (f === 'name' || f === 'start') && v == null;
+        const opts = `<option value="">(없음)</option>` + m.headers.map(h => `<option value="${h.c}" ${v === h.c ? 'selected' : ''}>${colName(h.c)}열 · ${esc(h.label.slice(0, 18))}</option>`).join('');
+        const sel = `<select class="${miss ? 'miss' : v != null ? 'ok' : ''}" onchange="__ledgerMap('${esc(m.sheet)}','${f}',this.value)">${opts}</select>`;
+        const extra = f === 'client' && v == null ? `<input placeholder="고객사 이름 직접 입력" value="${esc(m.clientText)}" onchange="__ledgerMap('${esc(m.sheet)}','clientText',this.value.trim())">` : '';
+        return `<label><span>${LF_LABEL[f]}${miss ? ' · 필요' : ''}</span>${sel}${extra}</label>`; }).join('')}</div></div>`).join('');
+  }
   async function load(file){
     f.querySelector('#lrev').innerHTML = '<div class="muted">읽는 중…</div>';
-    try{ recs = parseLedger(await readXlsxFull(file)); }catch(e){ f.querySelector('#lrev').innerHTML = `<div class="warn">파일을 읽지 못했습니다: ${esc(e.message)}</div>`; return; }
-    if(!recs.length){ f.querySelector('#lrev').innerHTML = '<div class="warn">\'업체명\'·\'입사자\' 머리글이 있는 시트를 찾지 못했습니다.</div>'; return; }
-    draw();
+    try{ sheetsData = await readXlsxFull(file); overrides = {}; run(); }catch(e){ f.querySelector('#lrev').innerHTML = `<div class="warn">파일을 읽지 못했습니다: ${esc(e.message)}</div>`; return; }
   }
   function draw(){
     const bySheet = {}; recs.forEach(r => bySheet[r.sheet] = (bySheet[r.sheet] || 0) + 1);
     const nClient = new Set(recs.map(r => clientKey(r.client))).size;
     const chips = [...Object.entries(bySheet).map(([k, n]) => [`${k} ${n}명`, '']), [`고객사 ${nClient}곳`, ''], [`재직 ${recs.filter(r => !r.leftAt).length}`, ''], [`퇴사 ${recs.filter(r => r.leftAt).length}`, ''],
       [`휴직 ${recs.filter(r => r.onLeave).length}`, ''], [`확인 필요 ${recs.filter(r => r.flag || r.notes.includes('계약 종료일 경과')).length}`, 'warn']];
-    f.querySelector('#lrev').innerHTML = `<div class="imp-sum">${chips.map(([t, c]) => `<span class="chip ${c}">${esc(t)}</span>`).join('')}</div>
+    if(!metas.some(m => m.hr >= 0) && false){ f.querySelector('#lrev').innerHTML = '<div class="warn">이름 열과 입사일·고객사 등 머리글이 있는 시트를 찾지 못했습니다. 머리글 행이 있는 대장인지 확인하세요.</div>'; return; }
+    f.querySelector('#lrev').innerHTML = `<details class="mapwrap" ${metas.some(m => m.hr >= 0 && (m.guessed || m.col.name == null || m.col.start == null || (m.noClient && !m.clientText))) ? 'open' : ''}><summary>열 인식 결과 확인 · 수정 (${metas.filter(m => m.hr >= 0).length}개 시트)</summary>${mapHtml()}</details><div class="imp-sum">${chips.map(([t, c]) => `<span class="chip ${c}">${esc(t)}</span>`).join('')}</div>
       <div class="rv"><table><tr><th style="width:28px"></th><th>시트</th><th>고객사</th><th>이름</th><th>생년월일</th><th>연락처</th><th>입사일</th><th>계약 종료</th><th style="width:140px">퇴사일</th><th>구분</th><th>확인 사항</th></tr>
       ${recs.map((r, i) => `<tr class="${r.onLeave ? 'leave' : ''} ${r.flag ? 'flag' : ''} ${r.on ? '' : 'off'}"><td><input type="checkbox" data-i="${i}" data-k="on" ${r.on ? 'checked' : ''}></td>
         <td class="muted">${esc(r.sheet)}</td><td>${esc(r.client)}</td><td><b>${esc(r.name)}</b></td><td class="muted">${esc(r.birth)}</td><td>${esc(r.phone)}</td>
@@ -1825,7 +1898,8 @@ function analytics(){
     : '<div class="empty">표시할 입사 기록이 없습니다</div>';
   const yearSel = years.length <= 3 ? `<div class="seg">${['all', ...years].map(y => `<button class="${Y === y ? 'on' : ''}" onclick="S.an.year='${y}';render()">${y === 'all' ? '전체' : y}</button>`).join('')}</div>`
     : `<select class="sel" onchange="S.an.year=this.value;render()">${['all', ...years].map(y => `<option value="${y}" ${Y === y ? 'selected' : ''}>${y === 'all' ? '전체 기간' : y + '년'}</option>`).join('')}</select>`;
-  return pageHead('실적 분석', '입사일·퇴사일 기준 · 근속율 = 입사 후 N개월 시점에 재직 중인 비율 (해당 시점이 지난 인원만 집계)', yearSel) + tiles +
+  return pageHead('실적 분석', '입사일·퇴사일 기준 · 근속율 = 입사 후 N개월 시점에 재직 중인 비율 (해당 시점이 지난 인원만 집계)', yearSel) +
+    (DEMO ? `<div class="demo-warn">${ic('alert', 15)}체험 모드: 아래 수치는 무작위로 생성한 허구이며, 표시된 기업의 실제 인력·실적과 무관합니다.</div>` : '') + tiles +
     `<div class="card"><div class="card-h"><div><h2>고객사별 실적</h2><p>${label} 입사자 기준 · 중도퇴사율 = 입사자 중 계약 만료 전 퇴사한 비율 · 계약만료(2년) 퇴사는 근속율에서 완주로 집계</p></div></div><div class="card-b" style="overflow-x:auto;padding:12px 0 6px">${table}</div></div>
     <div class="card"><div class="card-h"><div><h2>입사월별 근속 코호트</h2><p>같은 달 입사자가 몇 개월 뒤 얼마나 남아 있는지 · 최근 24개 입사월 · 계약만료 퇴사는 재직으로 집계</p></div>
       <select class="sel" style="margin-left:auto" onchange="S.an.client=this.value;render()"><option value="">전체 고객사</option>${D.clients.map(c => `<option value="${c.id}" ${S.an.client === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
@@ -1933,7 +2007,7 @@ function drawCmd(q){
   if(!q){
     chips.innerHTML = '';
     cmdItems = CMDS().slice(0, 6).map(([t, i, run]) => ({ icon:i, title:t, sub:'', run }));
-    list.innerHTML = `<div class="ex">이렇게 입력해 보세요 · <code>홍길동 면접 내일 오후 2시</code> <code>한결 마감 12/5</code> <code>김영희 입사 12/1</code> <code>박민수 퇴사 11/30</code></div>` + itemsHtml([['바로 가기', cmdItems]]);
+    list.innerHTML = `<div class="ex">이렇게 입력해 보세요 · <code>홍길동 면접 내일 오후 2시</code> <code>현대로템 마감 12/5</code> <code>김영희 입사 12/1</code> <code>박민수 퇴사 11/30</code></div>` + itemsHtml([['바로 가기', cmdItems]]);
     list.querySelectorAll('code').forEach(c => c.onclick = () => { const inp = $('#cq'); inp.value = c.textContent; inp.oninput(); inp.focus(); });
     markSel(); return;
   }
@@ -1968,7 +2042,7 @@ function startDemo(){
   DEMO = true; root = null; D = demoData();
   $('#start').hidden = true; $('#app').hidden = false;
   $('#folderName').innerHTML = ic('folder', 14) + '<span>체험 모드</span>';
-  $('#demoTag').innerHTML = `<span class="demo-tag">체험 모드 · 가상 데이터 · 새로고침하면 초기화<button onclick="location.reload()">종료</button></span>`;
+  $('#demoTag').innerHTML = `<span class="demo-tag" title="기업명은 지역 예시일 뿐이며, 인물·인원·실적·거래 관계는 모두 허구입니다">체험 모드 · 모든 데이터 허구 · 실제 기업과 무관<button onclick="location.reload()">종료</button></span>`;
   setSave('체험 모드 · 저장 안 됨'); S.tab = 'dashboard'; render();
 }
 function demoData(){
@@ -1977,9 +2051,15 @@ function demoData(){
   const T = new Date(ymd(new Date()) + 'T00:00'); const today = ymd(T);
   const dOf = (y, m, d) => ymd(new Date(y, m, d));
   const iso = d => d + 'T00:00:00Z';
-  const clients = [['한결전자 창원1공장','성산구'],['한빛정밀','창원2공장'],['동남물류','김해센터'],['세진오토텍','양산공장'],['오션케미칼','울산공장']]
-    .map(([name, site], i) => ({ id:'c' + i, name, site, contact:pick(['김과장','이대리','박차장','최과장']), phone:`055-000-${1000 + Math.floor(rnd() * 8999)}`, memo:'', createdAt:iso(dOf(T.getFullYear() - 3, 0, 2)) }));
-  const titles = ['생산직 2교대','품질검사원','사무보조','물류 상하차','지게차 운전원','경영지원 사무','설비 보전','포장 작업원'];
+  // 체험용 허구 데이터: 기업명은 지역 예시일 뿐, 인원·실적·거래 관계는 모두 허구
+  const clients = [
+    ['한화에어로스페이스','창원사업장'],['현대로템','창원공장'],['현대위아','창원 본사'],['효성중공업','창원공장'],['BNK경남은행','창원 본점'],
+    ['한국항공우주산업(KAI)','사천 본사'],['LH 한국토지주택공사','진주 본사'],['한국남동발전','진주 본사'],['한국승강기안전공단','진주 본사'],
+    ['현대자동차','울산공장'],['HD현대중공업','울산 본사'],['S-OIL','울산공장'],['고려아연','온산제련소'],['한국석유공사','울산 본사'],['근로복지공단','울산 본부'],
+    ['BNK부산은행','부산 본점'],['르노코리아','부산공장'],['한국거래소','부산 본사'],['부산항만공사','부산 본사'],['에어부산','부산 본사']
+  ].map(([name, site], i) => ({ id:'c' + i, name, site, contact:'담당자(가상)', phone:`055-000-${1000 + i * 37}`, memo:'체험용 허구 데이터 · 실제 기업의 인력·실적·거래 관계와 무관', createdAt:iso(dOf(T.getFullYear() - 3, 0, 2)) }));
+  // 파견법 시행령 별표1 파견대상업무 범위의 직무만 사용 (사무 지원·고객 관련 사무·자동차 운전·건물 청소)
+  const titles = ['사무보조원','사무보조원','비서','전산자료 입력원','전산자료 입력원','고객상담원','안내·접수원','사내 차량 운전원','건물 청소원'];
   const sur = '김이박최정강조윤장임한오서신권황안송류홍전고문'.split(''), given = ['민서','서준','하윤','도현','지우','예준','수아','시우','지호','유나','건우','채원','현서','다은','준서','소율','태민','가은'];
   const postings = [], applicants = [], applications = [], schedules = [];
   let pi = 0, ai = 0;
@@ -1989,13 +2069,13 @@ function demoData(){
     for(let j = 0; j < n; j++){
       const c = pick(clients), pid = 'p' + (++pi), head = 1 + Math.floor(rnd() * 3), open = k < 2;
       const created = dOf(base.getFullYear(), base.getMonth(), 2 + Math.floor(rnd() * 5));
-      postings.push({ id:pid, clientId:c.id, title:pick(titles), headcount:String(head), type:'파견', location:c.site, pay:'시급 10,320원 · 주휴 포함', status: open ? '진행' : '마감', memo: open && j === 0 ? '야간 교대 가능자 우대 · 지게차 자격 소지자 우선' : '', createdAt:iso(created) });
+      postings.push({ id:pid, clientId:c.id, title:pick(titles), headcount:String(head), type:'파견', location:c.site, pay:'월 급여 (가상)', status: open ? '진행' : '마감', memo: open && j === 0 ? '엑셀 활용 가능자 우대 · 즉시 근무 가능자 우선 (가상)' : '', createdAt:iso(created) });
       if(open){ schedules.push({ id:'s' + pid, postingId:pid, kind:'마감', datetime:addMonths(today, 0).slice(0, 8) + pad(Math.min(28, T.getDate() + 3 + j * 2)) + 'T18:00', note:'' }); }
       const na = head + 1 + Math.floor(rnd() * 4);
       for(let q = 0; q < na; q++){
         const aid = 'a' + (++ai); const applied = ymd(new Date(new Date(created).getTime() + (1 + Math.floor(rnd() * 8)) * 864e5));
         applicants.push({ id:aid, name:pick(sur) + pick(given), phone:`010-0${100 + Math.floor(rnd() * 899)}-${1000 + Math.floor(rnd() * 8999)}`, birth:dOf(1972 + Math.floor(rnd() * 30), Math.floor(rnd() * 12), 1 + Math.floor(rnd() * 27)),
-          region:pick(['창원','김해','양산','부산','울산']), certs:pick(['', '지게차운전기능사', '위험물기능사', '컴퓨터활용능력 2급', '', '전기기능사']), career:pick(['', '제조 생산 2년', '물류센터 1년 6개월', '사무보조 3년']), memo:'', createdAt:iso(applied) });
+          region:pick(['창원','김해','양산','부산','울산']), certs:pick(['', '컴퓨터활용능력 2급', '워드프로세서', '전산회계 2급', 'ITQ', '1종 보통 운전면허', '비서 2급']), career:pick(['', '사무보조 2년', '콜센터 상담 1년 6개월', '병원 접수 3년', '법인차량 운전 4년']), memo:'', createdAt:iso(applied) });
         const a = { id:'x' + ai, postingId:pid, applicantId:aid, status:'접수', interviewAt:'', memo:'', hiredAt:'', leftAt:'', leftReason:'', contractEnd:'', createdAt:iso(applied), updatedAt:iso(applied) };
         if(open){
           a.status = pick(['접수','서류검토','면접','면접','합격']);
@@ -2027,7 +2107,7 @@ function demoData(){
 }
 
 // ===== 실행 화면: three.js 3D 로고 (실패 시 2D 회전) =====
-const SPLASH_MIN = 2600, splashT0 = performance.now(); let splashStop = null, appReady = false;
+const SPLASH_MIN = 4600, splashT0 = performance.now(); let splashStop = null, appReady = false;
 const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 function splashStart(){
   if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches){ splash2D(); return; }
@@ -2042,13 +2122,13 @@ function splash2D(){ const st = $('#splashStage'); if(!st) return; st.classList.
 function splash3D(){
   const T = window.THREE, st = $('#splashStage'); const W = st.clientWidth, H = st.clientHeight;
   const css = getComputedStyle(document.documentElement);
-  const ACC = new T.Color(css.getPropertyValue('--pri').trim() || '#587a62'), INK = new T.Color(css.getPropertyValue('--text').trim() || '#2a2d2a');
+  const ACC = new T.Color(css.getPropertyValue('--pri').trim() || '#b0603f'), INK = new T.Color(css.getPropertyValue('--text').trim() || '#2a2725');
   const renderer = new T.WebGLRenderer({ antialias:true, alpha:true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.setSize(W, H);
   if(T.sRGBEncoding){ renderer.outputEncoding = T.sRGBEncoding; if(ACC.convertSRGBToLinear){ ACC.convertSRGBToLinear(); INK.convertSRGBToLinear(); } }
   st.innerHTML = ''; st.appendChild(renderer.domElement);
   const scene = new T.Scene();
-  const cam = new T.PerspectiveCamera(30, W / H, 0.1, 100); cam.position.set(0, 4.6, 12.5); cam.lookAt(0, 1.55, 0);
+  const cam = new T.PerspectiveCamera(30, W / H, 0.1, 100); cam.position.set(0, 2.6, 11.5); cam.lookAt(0, 0.85, 0);
   scene.add(new T.HemisphereLight(0xffffff, 0x9a9a90, 0.85));
   const key = new T.DirectionalLight(0xffffff, 0.95); key.position.set(5, 9, 7); scene.add(key);
   const rim = new T.DirectionalLight(0xffffff, 0.4); rim.position.set(-7, 4, -6); scene.add(rim);
@@ -2059,22 +2139,36 @@ function splash3D(){
   const block = (w, d, h, c, r) => { const g = new T.ExtrudeGeometry(rr(w, d, r), { depth:h, bevelEnabled:true, bevelThickness:0.07, bevelSize:0.07, bevelSegments:4, curveSegments:10 });
     g.rotateX(-Math.PI / 2); return new T.Mesh(g, mat(c)); };
   const logo = new T.Group(); scene.add(logo);
-  const base = block(4.4, 2.2, 0.5, ACC, 0.45); logo.add(base);
-  const people = [[-1.3, 1.2], [0, 2.1], [1.3, 3.0]].map(([x, h], i) => {
-    const g = new T.Group(); g.position.set(x, 0.57, 0);
-    const body = block(0.82, 0.82, h, INK, 0.22); g.add(body);
-    const head = new T.Mesh(new T.SphereGeometry(0.36, 40, 28), mat(ACC)); head.position.y = h + 0.66; g.add(head);
-    g.userData = { body, head, h, i }; body.scale.y = 0.001; head.scale.setScalar(0.001); logo.add(g); return g;
-  });
-  const shadow = new T.Mesh(new T.CircleGeometry(2.7, 48), new T.MeshBasicMaterial({ color:0x000000, transparent:true, opacity:0.045 }));
-  shadow.rotation.x = -Math.PI / 2; shadow.position.y = -0.12; scene.add(shadow);
+  // 뿌리: 땅 아래로 뻗는 곡선 관 (그려지는 길이를 늘려 자라는 효과)
+  const rootMat = new T.MeshStandardMaterial({ color:INK, roughness:0.6, metalness:0, transparent:true, opacity:0.55 });
+  const roots = [[[0,0,0],[0.05,-0.45,0.05],[-0.1,-0.95,0],[0.05,-1.45,0.1]], [[0,0,0],[-0.35,-0.35,0.1],[-0.85,-0.7,0],[-1.25,-1.05,0.15]], [[0,0,0],[0.35,-0.35,-0.05],[0.8,-0.65,0.1],[1.2,-1.0,0]],
+    [[-0.45,-0.42,0.1],[-0.55,-0.85,0.2],[-0.5,-1.25,0.1]], [[0.45,-0.42,-0.05],[0.6,-0.8,0],[0.55,-1.2,0.12]]].map((pts, i) => {
+    const g = new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), 48, i < 3 ? 0.055 : 0.035, 8, false);
+    const m = new T.Mesh(g, rootMat); m.userData = { total:g.index.count, i }; g.setDrawRange(0, 0); logo.add(m); return m; });
+  // 잎 3장: 성장
+  const leafShape = (() => { const sh = new T.Shape(); sh.moveTo(0, 0); sh.bezierCurveTo(-0.62, 0.55, -0.56, 1.45, 0, 2.05); sh.bezierCurveTo(0.56, 1.45, 0.62, 0.55, 0, 0); return sh; })();
+  const leafG = new T.ExtrudeGeometry(leafShape, { depth:0.16, bevelEnabled:true, bevelThickness:0.05, bevelSize:0.05, bevelSegments:4, curveSegments:24 }); leafG.translate(0, 0, -0.08);
+  const ACC2 = ACC.clone().multiplyScalar(0.82);
+  const leaves = [[0, 1.0, ACC2, 0], [0.78, 0.98, ACC, 1], [-0.78, 0.98, ACC, 2]].map(([rz, sc, c, i]) => {
+    const g = new T.Group(); const m = new T.Mesh(leafG, mat(c)); m.scale.setScalar(sc); g.add(m); g.rotation.z = rz; g.position.y = 0.02; g.userData = { i }; g.scale.setScalar(0.001); logo.add(g); return g; });
+  // 사람: 잎 위로 스르륵 떠오르는 구
+  const headMat = new T.MeshStandardMaterial({ color:ACC, roughness:0.35, metalness:0.05, transparent:true, opacity:0 });
+  const head = new T.Mesh(new T.SphereGeometry(0.4, 48, 32), headMat); head.position.y = 0.6; logo.add(head);
+  const ground = new T.Mesh(new T.CircleGeometry(1.9, 64), new T.MeshBasicMaterial({ color:INK, transparent:true, opacity:0.06, side:T.DoubleSide }));
+  ground.rotation.x = -Math.PI / 2; logo.add(ground);
+
   const ease = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
   const back = t => { t = Math.min(1, Math.max(0, t)); const c = 1.7; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
   let raf = 0; const t0 = performance.now();
   const loop = now => {
     const t = (now - t0) / 1000;
-    people.forEach(p => { const k = t - 0.25 - p.userData.i * 0.22; p.userData.body.scale.y = Math.max(0.001, ease(k / 0.7)); p.userData.head.scale.setScalar(Math.max(0.001, back((k - 0.55) / 0.45))); });
-    logo.rotation.y = -0.6 + t * 0.9; logo.position.y = Math.sin(t * 1.6) * 0.06; logo.rotation.x = 0.06 * Math.sin(t * 0.8);
+    roots.forEach(r => { const k = ease((t - 0.15 - r.userData.i * 0.12) / 1.1); r.geometry.setDrawRange(0, Math.floor(k * r.userData.total / 6) * 6); });
+    leaves.forEach(l => { const k = t - 0.7 - [0, 0.18, 0.28][l.userData.i]; l.scale.setScalar(Math.max(0.001, back(k / 0.7))); });
+    const hk = ease((t - 1.55) / 1.05); head.position.y = 0.6 + hk * 2.25; headMat.opacity = Math.min(1, Math.max(0, (t - 1.55) / 0.5));
+    // 조립되는 동안은 정면에 가깝게, 이후 회전: 정면·뒷면에서 느리게, 옆면은 빠르게 지나가 H 형태가 잘 보이게
+    const u = Math.max(0, t - 2.4) / 2.6;
+    logo.rotation.y = -0.3 + Math.PI * u - 0.45 * Math.sin(2 * Math.PI * u);
+    logo.position.y = Math.sin(t * 1.6) * 0.06; logo.rotation.x = 0.05 * Math.sin(t * 0.8);
     renderer.render(scene, cam); raf = requestAnimationFrame(loop);
   };
   raf = requestAnimationFrame(loop);
@@ -2088,9 +2182,9 @@ function splashHide(){ const el = $('#splash'); if(!el || el.classList.contains(
 function splashSkip(){ if(appReady && performance.now() - splashT0 > 900) splashHide(); }
 
 // ===== 테마 =====
-const THEMES = [['sage','세이지','#587a62','#f5f3ed'],['terra','테라코타','#b0603f','#f3f1ee'],['dark','다크','#8db4a0','#1f2328']];
+const THEMES = [['terra','테라코타','#b0603f','#f3f1ee'],['sage','세이지','#587a62','#f5f3ed'],['dark','다크','#8db4a0','#1f2328']];
 function setTheme(t){ document.documentElement.dataset.theme = t; try{ localStorage.setItem('recruit-theme', t); }catch(e){} drawThemePick(); }
-function drawThemePick(){ const cur = document.documentElement.dataset.theme || 'sage';
+function drawThemePick(){ const cur = document.documentElement.dataset.theme || 'terra';
   $('#themePick').innerHTML = THEMES.map(([k, l, a, b]) => `<button class="sw ${k === cur ? 'on' : ''}" title="${l}" onclick="setTheme('${k}')" style="--a:${a};--b:${b}"></button>`).join(''); }
 try{ const t = localStorage.getItem('recruit-theme'); if(t) document.documentElement.dataset.theme = t; }catch(e){}
 drawThemePick();
