@@ -364,6 +364,11 @@ dialog.cmdk{width:min(680px,94vw);margin-top:12vh;padding:0;overflow:hidden;back
 .sub-t{font-size:12px;font-weight:600;color:var(--sub);margin:14px 0 6px}
 .prog{display:flex;align-items:center;gap:8px}
 .prog .bar{flex:1;min-width:50px}
+
+.demo-tag{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;padding:5px 6px 5px 12px;border-radius:999px;background:color-mix(in srgb,#a8701c 15%,transparent);color:#8a5a12}
+[data-theme="dark"] .demo-tag{color:#e0b060}
+.demo-tag button{padding:2px 8px;font-size:11px;border-radius:999px}
+#demoBtn{border-style:dashed}
 </style>
 </head>
 <body>
@@ -376,6 +381,7 @@ dialog.cmdk{width:min(680px,94vw);margin-top:12vh;padding:0;overflow:hidden;back
   <div class="btns">
     <button id="reopenBtn" class="primary" hidden onclick="reopen()"></button>
     <button id="pickBtn" onclick="pick()">데이터 폴더 선택</button>
+    <button id="demoBtn" onclick="startDemo()">체험 모드로 둘러보기 (가상 데이터 · 저장 안 됨)</button>
   </div>
   <p id="diag" class="diag"></p>
 </div>
@@ -399,7 +405,7 @@ dialog.cmdk{width:min(680px,94vw);margin-top:12vh;padding:0;overflow:hidden;back
   <div class="mainwrap">
     <div class="topbar">
       <div class="gsearch"><span data-ic="search"></span><button class="fake" onclick="openCmd()">검색하거나 명령 입력 (예: 홍길동 면접 내일 2시)<kbd>Ctrl K</kbd></button></div>
-      <span class="sp"></span>
+      <span id="demoTag"></span><span class="sp"></span>
       <button data-ic="import" onclick="bulkImport()">이력서 일괄 등록</button>
       <details class="menu"><summary class="btn primary" data-ic="plus">새로 만들기</summary>
         <div class="menu-list">
@@ -486,7 +492,7 @@ async function init(){
   }catch(e){}
   let inFrame = false; try{ inFrame = window.self !== window.top; }catch(e){ inFrame = true; }
   if(inFrame){
-    startMsg('미리보기 창 안에서는 폴더 접근이 막혀 있습니다.\n파일을 PC에 저장한 뒤, 파일을 Chrome 또는 Edge로 직접 여세요.', true);
+    startMsg('미리보기 창 안에서는 폴더 접근이 막혀 있습니다.\n체험 모드는 사용할 수 있고, 실제 데이터는 파일을 PC에 저장한 뒤 Chrome 또는 Edge로 직접 여세요.', true);
     $('#pickBtn').disabled = true; return;
   }
   if(!('showDirectoryPicker' in window)){
@@ -539,7 +545,9 @@ window.__openRoot = openRoot; // 테스트용
 
 let chain = Promise.resolve();
 function setSave(t, err){ const s=$('#saveState'); s.textContent=t; s.className = err ? 'err' : ''; }
+let DEMO = false;
 function persist(){
+  if(DEMO){ setSave('체험 모드 · 저장 안 됨'); return Promise.resolve(); }
   setSave('저장 중…');
   const snapshot = JSON.stringify(D, null, 1);
   chain = chain.then(async ()=>{
@@ -554,6 +562,7 @@ function commit(){ render(); return persist(); }
 // ===== 파일(서류) =====
 async function getDir(parts, create){ let d = root; for(const p of parts) d = await d.getDirectoryHandle(p, { create }); return d; }
 async function saveDoc(applicantId, file){
+  if(DEMO) throw new Error('체험 모드에서는 파일을 저장하지 않습니다');
   const dir = await getDir(['docs', applicantId], true);
   const name = new Date().toISOString().slice(0,10).replace(/-/g,'') + '_' + uid().slice(-4) + '_' + safeName(file.name);
   const fh = await dir.getFileHandle(name, { create:true });
@@ -561,6 +570,7 @@ async function saveDoc(applicantId, file){
   return `docs/${applicantId}/${name}`;
 }
 async function openDoc(docId){
+  if(DEMO){ alert('체험 모드에는 실제 파일이 없습니다.'); return; }
   const doc = byId(D.documents, docId); if(!doc) return;
   const win = window.open('', '_blank');
   try{
@@ -1897,6 +1907,69 @@ function itemsHtml(groups){
   return groups.map(([g, items]) => `<div class="grp">${g}</div>` + items.map(it => `<button class="it ${it.act ? 'act' : ''}" data-i="${i}" onmousemove="if(cmdSel!==${i}){cmdSel=${i};markSel()}" onclick="runCmd(${i++})"><span class="ii">${ic(it.icon, 15)}</span><span style="min-width:0"><b>${esc(it.title)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</span><kbd>Enter</kbd></button>`).join('')).join('');
 }
 document.addEventListener('keydown', e => { if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !$('#app').hidden){ e.preventDefault(); if($('#cmdk').open) $('#cmdk').close(); else if(!$('#dlg').open) openCmd(); } });
+
+// ===== 체험 모드 (가상 데이터, 저장하지 않음) =====
+function startDemo(){
+  DEMO = true; root = null; D = demoData();
+  $('#start').hidden = true; $('#app').hidden = false;
+  $('#folderName').innerHTML = ic('folder', 14) + '<span>체험 모드</span>';
+  $('#demoTag').innerHTML = `<span class="demo-tag">체험 모드 · 가상 데이터 · 새로고침하면 초기화<button onclick="location.reload()">종료</button></span>`;
+  setSave('체험 모드 · 저장 안 됨'); S.tab = 'dashboard'; render();
+}
+function demoData(){
+  let seed = 20261126; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const T = new Date(ymd(new Date()) + 'T00:00'); const today = ymd(T);
+  const dOf = (y, m, d) => ymd(new Date(y, m, d));
+  const iso = d => d + 'T00:00:00Z';
+  const clients = [['엘지전자 창원1공장','성산구'],['한빛정밀','창원2공장'],['동남물류','김해센터'],['세진오토텍','양산공장'],['오션케미칼','울산공장']]
+    .map(([name, site], i) => ({ id:'c' + i, name, site, contact:pick(['김과장','이대리','박차장','최과장']), phone:`055-${280 + i * 7}-${1000 + Math.floor(rnd() * 8999)}`, memo:'', createdAt:iso(dOf(T.getFullYear() - 3, 0, 2)) }));
+  const titles = ['생산직 2교대','품질검사원','사무보조','물류 상하차','지게차 운전원','경영지원 사무','설비 보전','포장 작업원'];
+  const sur = '김이박최정강조윤장임한오서신권황안송류홍전고문'.split(''), given = ['민서','서준','하윤','도현','지우','예준','수아','시우','지호','유나','건우','채원','현서','다은','준서','소율','태민','가은'];
+  const postings = [], applicants = [], applications = [], schedules = [];
+  let pi = 0, ai = 0;
+  for(let k = 34; k >= 0; k--){
+    const base = new Date(T.getFullYear(), T.getMonth() - k, 1);
+    const n = k < 2 ? 2 : (rnd() < 0.55 ? 1 : 2);
+    for(let j = 0; j < n; j++){
+      const c = pick(clients), pid = 'p' + (++pi), head = 1 + Math.floor(rnd() * 3), open = k < 2;
+      const created = dOf(base.getFullYear(), base.getMonth(), 2 + Math.floor(rnd() * 5));
+      postings.push({ id:pid, clientId:c.id, title:pick(titles), headcount:String(head), type:'파견', location:c.site, pay:'시급 10,320원 · 주휴 포함', status: open ? '진행' : '마감', memo: open && j === 0 ? '야간 교대 가능자 우대 · 지게차 자격 소지자 우선' : '', createdAt:iso(created) });
+      if(open){ schedules.push({ id:'s' + pid, postingId:pid, kind:'마감', datetime:addMonths(today, 0).slice(0, 8) + pad(Math.min(28, T.getDate() + 3 + j * 2)) + 'T18:00', note:'' }); }
+      const na = head + 1 + Math.floor(rnd() * 4);
+      for(let q = 0; q < na; q++){
+        const aid = 'a' + (++ai); const applied = ymd(new Date(new Date(created).getTime() + (1 + Math.floor(rnd() * 8)) * 864e5));
+        applicants.push({ id:aid, name:pick(sur) + pick(given), phone:`010-${2000 + Math.floor(rnd() * 7999)}-${1000 + Math.floor(rnd() * 8999)}`, birth:dOf(1972 + Math.floor(rnd() * 30), Math.floor(rnd() * 12), 1 + Math.floor(rnd() * 27)),
+          region:pick(['창원','김해','양산','부산','울산']), certs:pick(['', '지게차운전기능사', '위험물기능사', '컴퓨터활용능력 2급', '', '전기기능사']), career:pick(['', '제조 생산 2년', '물류센터 1년 6개월', '사무보조 3년']), memo:'', createdAt:iso(applied) });
+        const a = { id:'x' + ai, postingId:pid, applicantId:aid, status:'접수', interviewAt:'', memo:'', hiredAt:'', leftAt:'', leftReason:'', contractEnd:'', createdAt:iso(applied), updatedAt:iso(applied) };
+        if(open){
+          a.status = pick(['접수','서류검토','면접','면접','합격']);
+          if(a.status === '면접'){ const d = new Date(T); d.setDate(d.getDate() + 1 + Math.floor(rnd() * 6)); a.interviewAt = ymd(d) + 'T' + pick(['10:00','11:00','14:00','15:30']); }
+        } else if(q < head){
+          const hired = ymd(new Date(new Date(created).getTime() + (12 + Math.floor(rnd() * 10)) * 864e5));
+          a.hiredAt = hired; a.status = '입사';
+          const lim = minusDay(addMonths(hired, 24));
+          const c1 = { seq:1, start:hired, end:minusDay(addMonths(hired, 12)), docs:{} }; const cs = [c1];
+          const r = rnd(); let left = '', reason = '';
+          if(r < 0.12) { left = addMonths(hired, 1 + Math.floor(rnd() * 2)); reason = pick(['개인 사정','근무환경','통근 거리']); }
+          else if(r < 0.24) { left = addMonths(hired, 3 + Math.floor(rnd() * 7)); reason = pick(['타사 이직','개인 사정','건강']); }
+          else if(r < 0.34) { left = c1.end; reason = '계약만료'; }
+          else { cs.push({ seq:2, start:plusDay(c1.end), end:lim, docs:{} }); if(rnd() < 0.15){ left = addMonths(plusDay(c1.end), 2 + Math.floor(rnd() * 6)); reason = pick(['타사 이직','개인 사정']); } else if(lim < today) { left = lim; reason = '계약만료'; } }
+          if(left && left >= today){ left = ''; reason = ''; }
+          const keep = cs.filter(k => k.start <= (left || today)); a.contracts = keep;
+          keep.forEach(k => reqDocs(k.seq).forEach(d => k.docs[d] = rnd() > 0.08));
+          a.contractEnd = keep[keep.length - 1].end;
+          a.docs = {}; ENTRY_DOCS.forEach(d => a.docs[d] = d === '여성 야간근로 동의' ? (rnd() < 0.5 ? 'na' : true) : rnd() > 0.07);
+          if(left){ a.leftAt = left; a.leftReason = reason; a.status = '중도이탈'; }
+          else if(rnd() < 0.06){ a.onLeave = true; a.leaveType = pick(['육아휴직','출산전후휴가']); a.leaveStart = addMonths(today, -3); a.leaveEnd = addMonths(today, 1).slice(0, 8) + '05'; }
+          a.updatedAt = iso(left || hired);
+        } else a.status = pick(['불합격','불합격','중도이탈']);
+        applications.push(a);
+      }
+    }
+  }
+  return { version:1, clients, postings, schedules, applicants, applications, documents:[] };
+}
 
 // ===== 테마 =====
 const THEMES = [['sage','세이지','#587a62','#f5f3ed'],['terra','테라코타','#b0603f','#f3f1ee'],['dark','다크','#8db4a0','#1f2328']];
