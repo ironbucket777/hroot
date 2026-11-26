@@ -76,7 +76,7 @@ a.link:hover{text-decoration:underline}
 .mainwrap{flex:1;min-width:0;display:flex;flex-direction:column}
 .topbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:8px;padding:12px 28px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
 .gsearch{position:relative;width:min(420px,40vw)}
-.gsearch>span:first-child{position:absolute;left:11px;top:10px;color:var(--sub);display:flex}
+.gsearch>span:first-child{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--sub);display:flex;z-index:1;pointer-events:none}
 .gsearch input{padding-left:34px}
 .gres{position:absolute;top:42px;left:0;right:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:6px;max-height:60vh;overflow:auto}
 .gres button{width:100%;border:none;justify-content:flex-start;gap:10px;padding:8px;text-align:left}
@@ -266,6 +266,33 @@ dialog.wide{width:min(1250px,96vw)}
 .kc.dragging{opacity:.4}
 .col.over{border-color:var(--pri);background:var(--pri-bg)}
 .kc .ten{display:inline-block;margin-top:6px;font-size:11px;color:var(--pri);font-weight:600}
+
+/* 명령창 */
+.gsearch .fake{display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px 7px 34px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--faint);cursor:text;justify-content:flex-start;font-weight:400}
+.gsearch .fake:hover{border-color:var(--faint);background:var(--panel)}
+kbd{font:600 11px/1 inherit;padding:3px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;color:var(--sub);background:var(--soft)}
+.gsearch kbd{margin-left:auto}
+dialog.cmdk{width:min(680px,94vw);margin-top:12vh;padding:0;overflow:hidden;background:var(--panel);color:var(--text)}
+.cmdk .ci{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.cmdk .ci input{border:none;box-shadow:none;padding:4px 0;font-size:16px;background:transparent}
+.cmdk .chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 18px 0}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:3px 9px;border-radius:999px;background:var(--pri-bg);color:var(--pri);font-weight:600;animation:pop .18s ease}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+.cmdk .list{max-height:52vh;overflow:auto;padding:8px}
+.cmdk .grp{font-size:11px;color:var(--faint);padding:10px 10px 4px;letter-spacing:.03em}
+.cmdk .it{display:flex;align-items:center;gap:12px;width:100%;border:none;background:none;padding:10px;border-radius:8px;text-align:left;font-weight:400}
+.cmdk .it:hover{background:var(--soft)}
+.cmdk .it.sel{background:var(--pri-bg)}
+.cmdk .it .ii{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--soft2);color:var(--sub);flex:none}
+.cmdk .it.act .ii{background:var(--pri);color:var(--on-pri)}
+.cmdk .it b{display:block;font-weight:600}
+.cmdk .it small{display:block;color:var(--sub);font-size:12px;margin-top:1px}
+.cmdk .it kbd{margin-left:auto;visibility:hidden}
+.cmdk .it.sel kbd{visibility:visible}
+.cmdk .foot{display:flex;gap:14px;padding:9px 18px;border-top:1px solid var(--line);font-size:12px;color:var(--faint);background:var(--soft)}
+.cmdk .ex{padding:6px 10px 12px;color:var(--sub);font-size:13px;line-height:2}
+.cmdk .ex code{background:var(--soft2);padding:3px 8px;border-radius:6px;cursor:pointer;font-family:inherit}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:13px;box-shadow:var(--shadow);z-index:100;animation:pop .2s ease}
 </style>
 </head>
 <body>
@@ -296,8 +323,7 @@ dialog.wide{width:min(1250px,96vw)}
   </aside>
   <div class="mainwrap">
     <div class="topbar">
-      <div class="gsearch"><span data-ic="search"></span><input id="gq" placeholder="지원자·공고·고객사 검색" autocomplete="off"
-        oninput="gsearch(this.value)" onfocus="gsearch(this.value)" onblur="setTimeout(()=>$('#gres').hidden=true,150)"><div id="gres" class="gres" hidden></div></div>
+      <div class="gsearch"><span data-ic="search"></span><button class="fake" onclick="openCmd()">검색하거나 명령 입력 (예: 홍길동 면접 내일 2시)<kbd>Ctrl K</kbd></button></div>
       <span class="sp"></span>
       <button data-ic="import" onclick="bulkImport()">이력서 일괄 등록</button>
       <details class="menu"><summary class="btn primary" data-ic="plus">새로 만들기</summary>
@@ -313,6 +339,7 @@ dialog.wide{width:min(1250px,96vw)}
 </div>
 
 <dialog id="dlg"></dialog>
+<dialog id="cmdk" class="cmdk"></dialog>
 
 <script>
 // ===== 상수 =====
@@ -1288,6 +1315,137 @@ function bulkImport(postingId){
   };
   dlg.showModal();
 }
+
+// ===== Ctrl+K 명령창 =====
+const WEEK_RE = '월화수목금토일';
+function toast(msg){ const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+const fmtDT = (d, t) => { const x = new Date(d + 'T00:00'); return `${x.getMonth() + 1}/${x.getDate()}(${WEEK[x.getDay()]})${t ? ' ' + t : ''}`; };
+function parseCmd(q){
+  const r = { date:'', time:'', kind:'', status:'', used:[] }; const base = new Date(); base.setHours(0,0,0,0);
+  const setD = d => { r.date = ymd(d); };
+  let m;
+  if((m = q.match(/(\d{4})-(\d{1,2})-(\d{1,2})/))){ setD(new Date(+m[1], m[2] - 1, +m[3])); r.used.push(m[0]); }
+  else if((m = q.match(/(\d{1,2})\s*(?:\/|월\s*)(\d{1,2})\s*일?/))){
+    let d = new Date(base.getFullYear(), m[1] - 1, +m[2]); if(d < new Date(base.getTime() - 180 * 864e5)) d.setFullYear(d.getFullYear() + 1); setD(d); r.used.push(m[0]); }
+  else if((m = q.match(/오늘|내일|모레/))){ const d = new Date(base); d.setDate(d.getDate() + ({ 오늘:0, 내일:1, 모레:2 })[m[0]]); setD(d); r.used.push(m[0]); }
+  else if((m = q.match(new RegExp(`(다음\\s*주|담주|이번\\s*주)\\s*([${WEEK_RE}])(?:요일)?|([${WEEK_RE}])요일`)))){
+    const wd = WEEK_RE.indexOf(m[2] || m[3]); const target = (wd + 1) % 7; const d = new Date(base);
+    let diff = (target - d.getDay() + 7) % 7; if(m[1] && /다음|담/.test(m[1])) diff += diff === 0 ? 7 : (target > d.getDay() ? 7 : 0); if(!m[1] && diff === 0) diff = 7;
+    d.setDate(d.getDate() + diff); setD(d); r.used.push(m[0]); }
+  if((m = q.match(/(오전|오후)?\s*(\d{1,2})\s*(?:시\s*(반|(\d{1,2})\s*분?)?|:(\d{2}))/))){
+    let h = +m[2]; const mi = m[3] === '반' ? 30 : +(m[4] || m[5] || 0);
+    if(m[1] === '오후' && h < 12) h += 12; if(!m[1] && h >= 1 && h <= 7) h += 12;
+    if(h < 24 && mi < 60){ r.time = `${pad(h)}:${pad(mi)}`; r.used.push(m[0]); } }
+  for(const k of ['면접','마감','게시']) if(q.includes(k)){ r.kind = k; r.used.push(k); break; }
+  const ST = [['불합격','불합격'],['중도이탈','중도이탈'],['퇴사','중도이탈'],['이탈','중도이탈'],['입사','입사'],['합격','합격'],['서류검토','서류검토'],['접수','접수']];
+  for(const [w, st] of ST) if(q.includes(w)){ r.status = st; r.used.push(w); break; }
+  if(r.kind === '면접' && r.status === '면접') r.status = '';
+  let rest = q; r.used.forEach(u => rest = rest.replace(u, ' '));
+  const toks = rest.split(/[\s,]+/).filter(t => t.length >= 2);
+  r.applicants = D.applicants.filter(a => a.name && q.includes(a.name));
+  r.clients = D.clients.filter(c => toks.some(t => c.name.includes(t) || (c.site || '').includes(t)) || q.includes(c.name));
+  r.postings = D.postings.filter(p => toks.some(t => p.title.includes(t) && !r.applicants.some(a => a.name.includes(t))));
+  r.toks = toks;
+  return r;
+}
+function cmdActions(q){
+  const P = parseCmd(q), acts = [];
+  const dtv = P.date ? P.date + 'T' + (P.time || '10:00') : '';
+  const appsOf = a => D.applications.filter(x => x.applicantId === a.id)
+    .filter(x => { const p = byId(D.postings, x.postingId) || {}; return (!P.clients.length || P.clients.some(c => c.id === p.clientId)) && (!P.postings.length || P.postings.some(pp => pp.id === p.id)); })
+    .sort((x, y) => (y.updatedAt || '').localeCompare(x.updatedAt || ''));
+  P.applicants.slice(0, 3).forEach(a => {
+    appsOf(a).slice(0, 3).forEach(x => {
+      const p = byId(D.postings, x.postingId) || {}; const where = `${clientName(p.clientId)} · ${p.title}`;
+      if(P.kind === '면접' && P.date) acts.push({ icon:'cal', title:`${a.name} 면접 ${fmtDT(P.date, P.time || '10:00')}`, sub:`${where} · 현재 ${x.status}${P.time ? '' : ' · 시간 미입력 → 10:00'}`, run:() => cmdInterview(x.id, dtv) });
+      if(P.status && P.status !== x.status){
+        const d = P.status === '입사' || P.status === '중도이탈' ? (P.date || ymd(new Date())) : '';
+        acts.push({ icon:'user', title:`${a.name} → ${P.status === '중도이탈' && x.hiredAt ? '퇴사' : P.status}${d ? ' ' + fmtDT(d) : ''}`, sub:`${where} · 현재 ${x.status}`, run:() => cmdStatus(x.id, P.status, d) });
+      }
+    });
+    if(!P.kind && !P.status) acts.push({ icon:'user', title:`${a.name} 열기`, sub:a.phone || '지원자', run:() => openPanel('applicant', a.id) });
+  });
+  if(!P.applicants.length && P.kind && P.date){
+    let ps = P.postings.length ? P.postings : D.postings.filter(p => P.clients.some(c => c.id === p.clientId));
+    ps = ps.sort((a, b) => (a.status === '진행' ? 0 : 1) - (b.status === '진행' ? 0 : 1) || b.createdAt.localeCompare(a.createdAt)).slice(0, 4);
+    ps.forEach(p => acts.push({ icon:'post', title:`${p.title} ${P.kind} ${fmtDT(P.date, P.time || (P.kind === '마감' ? '18:00' : '10:00'))}`, sub:`${clientName(p.clientId)} · 공고 일정 추가 · ${p.status}`, run:() => cmdSchedule(p.id, P.kind, P.date + 'T' + (P.time || (P.kind === '마감' ? '18:00' : '10:00'))) }));
+  }
+  return { P, acts };
+}
+async function cmdInterview(appId, v){
+  const a = byId(D.applications, appId); a.interviewAt = v; if(['접수','서류검토'].includes(a.status)) a.status = '면접'; a.updatedAt = now();
+  await commit(); const ap = byId(D.applicants, a.applicantId); toast(`${ap.name} 면접 ${fmtDT(v.slice(0, 10), v.slice(11))} 등록됨`);
+}
+async function cmdStatus(appId, st, d){
+  const a = byId(D.applications, appId); const ap = byId(D.applicants, a.applicantId);
+  if(st === '입사'){ a.hiredAt = d; a.leftAt = ''; a.leftReason = ''; }
+  else if(st === '중도이탈' && a.hiredAt){ if(d < a.hiredAt){ alert('퇴사일이 입사일보다 빠릅니다.'); return; } a.leftAt = d; }
+  else if(st === '중도이탈' && a.status === '입사'){ return setStatus(appId, st); }
+  else if(!HIRED.includes(st)){ a.hiredAt = ''; a.leftAt = ''; a.leftReason = ''; }
+  a.status = st; a.updatedAt = now(); await commit(); toast(`${ap.name} ${st === '중도이탈' && a.hiredAt ? '퇴사' : st} 처리됨`);
+}
+async function cmdSchedule(pid, kind, v){ D.schedules.push({ id:uid(), postingId:pid, kind, datetime:v, note:'' }); await commit(); toast(`${byId(D.postings, pid).title} ${kind} ${fmtDT(v.slice(0, 10), v.slice(11))} 등록됨`); }
+const CMDS = () => [
+  ['공고 등록', 'plus', () => editPosting()], ['지원자 등록', 'plus', () => editApplicant().then(id => id && goto('applicants', id))],
+  ['고객사 등록', 'plus', () => editClient().then(id => id && goto('clients', id))], ['이력서 일괄 등록', 'import', () => bulkImport()],
+  ['대시보드로 이동', 'dash', () => goTab('dashboard')], ['캘린더로 이동', 'cal', () => goTab('calendar')],
+  ['공고 목록', 'post', () => goTab('postings')], ['지원자 목록', 'user', () => goTab('applicants')], ['고객사 목록', 'client', () => goTab('clients')],
+  ...(typeof analytics === 'function' ? [['실적 분석', 'dash', () => goTab('analytics')]] : []),
+  ['전체 지원 현황 내보내기', 'download', () => exportCsv()],
+  ...THEMES.map(([k, l]) => [`테마: ${l}`, 'edit', () => setTheme(k)])
+];
+let cmdItems = [], cmdSel = 0;
+function openCmd(){
+  const dlg = $('#cmdk');
+  dlg.innerHTML = `<div class="ci">${ic('search', 18)}<input id="cq" placeholder="검색하거나 명령 입력…" autocomplete="off"><kbd>Esc</kbd></div><div class="chips" id="cchips"></div><div class="list" id="clist"></div>
+    <div class="foot"><span>↑↓ 이동</span><span>Enter 실행</span><span>날짜·시간·이름·고객사·상태를 한 줄로 입력하면 해석합니다</span></div>`;
+  const inp = dlg.querySelector('#cq');
+  inp.oninput = () => { cmdSel = 0; drawCmd(inp.value); };
+  inp.onkeydown = e => {
+    if(e.key === 'ArrowDown'){ e.preventDefault(); cmdSel = Math.min(cmdItems.length - 1, cmdSel + 1); markSel(); }
+    else if(e.key === 'ArrowUp'){ e.preventDefault(); cmdSel = Math.max(0, cmdSel - 1); markSel(); }
+    else if(e.key === 'Enter'){ e.preventDefault(); runCmd(cmdSel); }
+  };
+  dlg.onclick = e => { if(e.target === dlg) dlg.close(); };
+  drawCmd(''); dlg.showModal(); inp.focus();
+}
+function markSel(){ document.querySelectorAll('#clist .it').forEach((el, i) => { el.classList.toggle('sel', i === cmdSel); if(i === cmdSel) el.scrollIntoView({ block:'nearest' }); }); }
+function runCmd(i){ const it = cmdItems[i]; if(!it) return; $('#cmdk').close(); it.run(); }
+function drawCmd(q){
+  q = q.trim(); const groups = [];
+  const chips = $('#cchips'), list = $('#clist');
+  if(!q){
+    chips.innerHTML = '';
+    cmdItems = CMDS().slice(0, 6).map(([t, i, run]) => ({ icon:i, title:t, sub:'', run }));
+    list.innerHTML = `<div class="ex">이렇게 입력해 보세요 · <code>홍길동 면접 내일 오후 2시</code> <code>엘지 마감 12/5</code> <code>김영희 입사 12/1</code> <code>박민수 퇴사 11/30</code></div>` + itemsHtml([['바로 가기', cmdItems]]);
+    list.querySelectorAll('code').forEach(c => c.onclick = () => { const inp = $('#cq'); inp.value = c.textContent; inp.oninput(); inp.focus(); });
+    markSel(); return;
+  }
+  const { P, acts } = cmdActions(q);
+  const cs = [];
+  if(P.date) cs.push([ic('cal', 12), fmtDT(P.date)]); if(P.time) cs.push(['⏱', P.time]);
+  P.applicants.slice(0, 3).forEach(a => cs.push([ic('user', 12), a.name])); P.clients.slice(0, 2).forEach(c => cs.push([ic('client', 12), c.name]));
+  P.postings.slice(0, 2).forEach(p => cs.push([ic('post', 12), p.title])); if(P.kind) cs.push(['#', P.kind]); if(P.status) cs.push(['→', P.status === '중도이탈' ? '퇴사/이탈' : P.status]);
+  chips.innerHTML = cs.map(([i, t]) => `<span class="chip">${i}${esc(t)}</span>`).join('');
+  if(acts.length) groups.push(['실행', acts.map(a => ({ ...a, act:true }))]);
+  const sr = [
+    ...D.applicants.filter(a => match(q, [a.name, a.phone, a.certs]) || P.applicants.includes(a)).slice(0, 5).map(a => ({ icon:'user', title:a.name, sub:`지원자 · ${a.phone || ''}`, run:() => openPanel('applicant', a.id) })),
+    ...D.postings.filter(p => match(q, [p.title, clientName(p.clientId)]) || P.postings.includes(p)).slice(0, 4).map(p => ({ icon:'post', title:p.title, sub:`공고 · ${clientName(p.clientId)} · ${p.status}`, run:() => goto('postings', p.id) })),
+    ...D.clients.filter(c => match(q, [c.name, c.site]) || P.clients.includes(c)).slice(0, 3).map(c => ({ icon:'client', title:c.name, sub:'고객사', run:() => openPanel('client', c.id) }))
+  ];
+  if(sr.length) groups.push(['검색 결과', sr]);
+  const score = t => q.split(/\s+/).filter(w => w.length >= 2 && t.includes(w)).length + (t.includes(q) ? 5 : 0);
+  const cm = CMDS().filter(([t]) => score(t) > 0).sort((a, b) => score(b[0]) - score(a[0])).map(([t, i, run]) => ({ icon:i, title:t, sub:'명령', run }));
+  if(cm.length) groups.push(['명령', cm]);
+  cmdItems = groups.flatMap(g => g[1]);
+  list.innerHTML = cmdItems.length ? itemsHtml(groups) : '<div class="ex">결과가 없습니다</div>';
+  markSel();
+}
+function itemsHtml(groups){
+  let i = 0;
+  return groups.map(([g, items]) => `<div class="grp">${g}</div>` + items.map(it => `<button class="it ${it.act ? 'act' : ''}" data-i="${i}" onmousemove="if(cmdSel!==${i}){cmdSel=${i};markSel()}" onclick="runCmd(${i++})"><span class="ii">${ic(it.icon, 15)}</span><span style="min-width:0"><b>${esc(it.title)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</span><kbd>Enter</kbd></button>`).join('')).join('');
+}
+document.addEventListener('keydown', e => { if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !$('#app').hidden){ e.preventDefault(); if($('#cmdk').open) $('#cmdk').close(); else if(!$('#dlg').open) openCmd(); } });
 
 // ===== 테마 =====
 const THEMES = [['sage','세이지','#587a62','#f5f3ed'],['terra','테라코타','#b0603f','#f3f1ee'],['dark','다크','#8db4a0','#1f2328']];
