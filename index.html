@@ -781,7 +781,7 @@ function applicantDetail(x){
   const activeN = apps.filter(a => !CLOSED.includes(a.status) && a.status !== '입사').length;
   const head = detailHead({
     avatar: esc(String(x.name || '?').charAt(0)), title: esc(x.name),
-    badges: (apps[0] ? badge(apps[0].status) : '<span class="badge outline">지원 이력 없음</span>') + (activeN ? `<span class="badge outline">진행 중 ${activeN}건</span>` : ''),
+    badges: (apps[0] ? badge(stLabel(apps[0])) : '<span class="badge outline">지원 이력 없음</span>') + (activeN ? `<span class="badge outline">진행 중 ${activeN}건</span>` : ''),
     sub: [x.phone, x.birth, x.region].filter(Boolean).map(esc).join(' · ') || '기본 정보 미입력',
     actions: moreMenu([['지원자 삭제', `delApplicant('${x.id}')`, 'danger']]) +
       `<button onclick="uploadDocs('${x.id}')">${ic('upload')}서류 업로드</button><button class="primary" onclick="editApplicant('${x.id}')">${ic('edit')}정보 수정</button>`
@@ -878,7 +878,7 @@ function applicantPanel(x, appId){
   const apps = D.applications.filter(a => a.applicantId === x.id).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
   const a = appId && byId(D.applications, appId);
   const head = detailHead({ avatar: esc(String(x.name || '?').charAt(0)), title: esc(x.name),
-    badges: (apps[0] ? badge(apps[0].status) : '<span class="badge outline">지원 이력 없음</span>'),
+    badges: (apps[0] ? badge(stLabel(apps[0])) : '<span class="badge outline">지원 이력 없음</span>'),
     sub: [x.phone, x.birth, x.region].filter(Boolean).map(esc).join(' · ') || '기본 정보 미입력',
     actions: `<button class="sm" onclick="uploadDocs('${x.id}')">${ic('upload', 14)}서류</button><button class="sm primary" onclick="editApplicant('${x.id}')">${ic('edit', 14)}수정</button>` });
   let box = '';
@@ -1066,6 +1066,7 @@ function addApplications(postingId, ids){
     D.applications.push({ id:uid(), postingId, applicantId:aid, status:'접수', interviewAt:'', memo:'', createdAt:now(), updatedAt:now() }); });
 }
 const HIRED = ['입사','중도이탈'];
+const stLabel = a => a.leftAt ? (a.leftReason === '계약만료' ? '계약만료' : '퇴사') : a.onLeave ? '휴직' : a.status;
 async function setStatus(id, st){
   const a = byId(D.applications, id); if(!a || a.status === st){ render(); return; }
   if(st === '입사'){
@@ -1602,7 +1603,7 @@ function xlDate(v){
   const m = v.match(/((?:19|20)\d{2})\D+(\d{1,2})\D+(\d{1,2})/); return m ? `${m[1]}-${pad(m[2])}-${pad(m[3])}` : '';
 }
 const sameStaff = (a, r) => a.name === r.name && ((a.birth && a.birth === r.birth) || (r.phone && a.phone === r.phone));
-const normClient = n => String(n || '').replace(/엘지천자/g, '엘지전자').replace(/\s+/g, ' ').trim();
+const normClient = n => String(n || '').replace(/\s+/g, ' ').trim();
 const clientKey = n => normClient(n).replace(/㈜|\(주\)|주식회사|\s/g, '');
 function parseLedger(sheets){
   const out = [];
@@ -1642,9 +1643,21 @@ function parseLedger(sheets){
         hiredAt: start, contractEnd: endFix, staleEnd, leftAt: left, onLeave: pink >= 8 && !left, flag: yellow > 0, on: !!start, docs, contracts });
     }
   });
+  // 업체명 표기 통일: 한 글자만 다른 이름(숫자 차이 제외)은 더 많이 쓰인 표기로 합침
+  const freq = {}; out.forEach(r => freq[r.client] = (freq[r.client] || 0) + 1);
+  const names = Object.keys(freq), alias = {};
+  const oneOff = (a, b) => { if(a.length !== b.length || a.length < 5) return false; let d = -1;
+    for(let i = 0; i < a.length; i++) if(a[i] !== b[i]){ if(d >= 0) return false; d = i; }
+    return d >= 0 && !/\d/.test(a[d] + b[d]); };
+  // 우선순위: 다른 업체명과 앞 단어가 겹치는 표기(예: '○○전자 1공장'이 따로 있으면 '○○전자'가 맞는 표기) → 건수 → 가나다
+  const support = (n, other) => names.filter(m => m !== n && m !== other && m.split(' ')[0] === n.split(' ')[0]).length;
+  const better = (b, a) => { const sb = support(b, a), sa = support(a, b); return sb !== sa ? sb > sa : freq[b] !== freq[a] ? freq[b] > freq[a] : b < a; };
+  names.forEach(a => names.forEach(b => { if(a !== b && oneOff(a, b) && better(b, a)) alias[a] = b; }));
+  out.forEach(r => { if(alias[r.client]){ r.clientFrom = r.client; r.client = alias[r.client]; } });
   const today = ymd(new Date());
   out.forEach(r => {
     r.notes = [];
+    if(r.clientFrom) r.notes.push(`업체명 표기 통일: ${r.clientFrom} → ${r.client}`);
     if(!r.hiredAt) r.notes.push('입사일 없음 · 제외');
     if(r.onLeave) r.notes.push('휴직(분홍 행)');
     if(r.flag) r.notes.push('노란 표시 · 퇴사 여부 확인');
@@ -1920,7 +1933,7 @@ function drawCmd(q){
   if(!q){
     chips.innerHTML = '';
     cmdItems = CMDS().slice(0, 6).map(([t, i, run]) => ({ icon:i, title:t, sub:'', run }));
-    list.innerHTML = `<div class="ex">이렇게 입력해 보세요 · <code>홍길동 면접 내일 오후 2시</code> <code>엘지 마감 12/5</code> <code>김영희 입사 12/1</code> <code>박민수 퇴사 11/30</code></div>` + itemsHtml([['바로 가기', cmdItems]]);
+    list.innerHTML = `<div class="ex">이렇게 입력해 보세요 · <code>홍길동 면접 내일 오후 2시</code> <code>한결 마감 12/5</code> <code>김영희 입사 12/1</code> <code>박민수 퇴사 11/30</code></div>` + itemsHtml([['바로 가기', cmdItems]]);
     list.querySelectorAll('code').forEach(c => c.onclick = () => { const inp = $('#cq'); inp.value = c.textContent; inp.oninput(); inp.focus(); });
     markSel(); return;
   }
@@ -1964,8 +1977,8 @@ function demoData(){
   const T = new Date(ymd(new Date()) + 'T00:00'); const today = ymd(T);
   const dOf = (y, m, d) => ymd(new Date(y, m, d));
   const iso = d => d + 'T00:00:00Z';
-  const clients = [['엘지전자 창원1공장','성산구'],['한빛정밀','창원2공장'],['동남물류','김해센터'],['세진오토텍','양산공장'],['오션케미칼','울산공장']]
-    .map(([name, site], i) => ({ id:'c' + i, name, site, contact:pick(['김과장','이대리','박차장','최과장']), phone:`055-${280 + i * 7}-${1000 + Math.floor(rnd() * 8999)}`, memo:'', createdAt:iso(dOf(T.getFullYear() - 3, 0, 2)) }));
+  const clients = [['한결전자 창원1공장','성산구'],['한빛정밀','창원2공장'],['동남물류','김해센터'],['세진오토텍','양산공장'],['오션케미칼','울산공장']]
+    .map(([name, site], i) => ({ id:'c' + i, name, site, contact:pick(['김과장','이대리','박차장','최과장']), phone:`055-000-${1000 + Math.floor(rnd() * 8999)}`, memo:'', createdAt:iso(dOf(T.getFullYear() - 3, 0, 2)) }));
   const titles = ['생산직 2교대','품질검사원','사무보조','물류 상하차','지게차 운전원','경영지원 사무','설비 보전','포장 작업원'];
   const sur = '김이박최정강조윤장임한오서신권황안송류홍전고문'.split(''), given = ['민서','서준','하윤','도현','지우','예준','수아','시우','지호','유나','건우','채원','현서','다은','준서','소율','태민','가은'];
   const postings = [], applicants = [], applications = [], schedules = [];
@@ -1981,7 +1994,7 @@ function demoData(){
       const na = head + 1 + Math.floor(rnd() * 4);
       for(let q = 0; q < na; q++){
         const aid = 'a' + (++ai); const applied = ymd(new Date(new Date(created).getTime() + (1 + Math.floor(rnd() * 8)) * 864e5));
-        applicants.push({ id:aid, name:pick(sur) + pick(given), phone:`010-${2000 + Math.floor(rnd() * 7999)}-${1000 + Math.floor(rnd() * 8999)}`, birth:dOf(1972 + Math.floor(rnd() * 30), Math.floor(rnd() * 12), 1 + Math.floor(rnd() * 27)),
+        applicants.push({ id:aid, name:pick(sur) + pick(given), phone:`010-0${100 + Math.floor(rnd() * 899)}-${1000 + Math.floor(rnd() * 8999)}`, birth:dOf(1972 + Math.floor(rnd() * 30), Math.floor(rnd() * 12), 1 + Math.floor(rnd() * 27)),
           region:pick(['창원','김해','양산','부산','울산']), certs:pick(['', '지게차운전기능사', '위험물기능사', '컴퓨터활용능력 2급', '', '전기기능사']), career:pick(['', '제조 생산 2년', '물류센터 1년 6개월', '사무보조 3년']), memo:'', createdAt:iso(applied) });
         const a = { id:'x' + ai, postingId:pid, applicantId:aid, status:'접수', interviewAt:'', memo:'', hiredAt:'', leftAt:'', leftReason:'', contractEnd:'', createdAt:iso(applied), updatedAt:iso(applied) };
         if(open){
