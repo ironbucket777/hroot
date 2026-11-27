@@ -67,18 +67,18 @@ a.link:hover{text-decoration:underline}
 /* 레이아웃 */
 #app{display:flex;min-height:100vh}
 #app[hidden]{display:none}
-.side{width:228px;flex:none;background:var(--side);color:var(--side-t);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:16px 12px}
+.side{width:224px;flex:none;background:var(--panel);color:var(--sub);border-right:1px solid var(--line);position:sticky;top:56px;height:calc(100vh - 56px);display:flex;flex-direction:column;padding:14px 10px;overflow:auto}
 .brand{display:flex;align-items:center;gap:10px;padding:4px 8px 14px;color:#fff}
 .brand b{display:block;font-size:14px;font-weight:700}
 .brand small{font-size:11px;color:var(--side-t)}
-.sec{font-size:11px;letter-spacing:.04em;color:var(--side-t);padding:16px 10px 6px}
-.nv{width:100%;background:none;border:none;color:var(--side-t);justify-content:flex-start;gap:10px;padding:9px 10px;border-radius:8px}
-.nv:hover{background:var(--side-2);color:#fff}
-.nv.on{background:var(--side-3);color:#fff;font-weight:600}
+.sec{font-size:11px;letter-spacing:.04em;color:var(--faint);padding:14px 10px 6px}
+.nv{width:100%;background:none;border:none;color:var(--sub);justify-content:flex-start;gap:10px;padding:9px 10px;border-radius:8px}
+.nv:hover{background:var(--soft);color:var(--text)}
+.nv.on{background:var(--pri-bg);color:var(--pri);font-weight:700}
 .nv em{margin-left:auto;font-style:normal;background:var(--danger);color:#fff;font-size:11px;border-radius:9px;padding:0 6px;min-width:18px;text-align:center}
-.side-foot{margin-top:auto;border-top:1px solid var(--side-line);padding:12px 10px 0;font-size:12px}
-#folderName{color:var(--side-t);display:flex;gap:6px;align-items:center;white-space:nowrap;overflow:hidden}
-#saveState{color:var(--side-t);margin-top:4px}
+.side-foot{margin-top:auto;border-top:1px solid var(--line);padding:12px 10px 0;font-size:12px}
+#folderName{color:var(--sub);display:flex;gap:6px;align-items:center;white-space:nowrap;overflow:hidden}
+#saveState{color:var(--faint);margin-top:4px}
 #saveState.err{color:#f0a090;font-weight:600}
 .mainwrap{flex:1;min-width:0;display:flex;flex-direction:column}
 .topbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:8px;padding:12px 28px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
@@ -249,11 +249,11 @@ dialog.wide{width:min(1250px,96vw)}
 .warn{color:var(--danger);font-size:12px}
 
 /* 테마 선택 */
-.themes{display:flex;align-items:center;gap:8px;margin-bottom:10px;color:var(--side-t)}
+.themes{display:flex;align-items:center;gap:8px;margin-bottom:10px;color:var(--sub)}
 #themePick{display:flex;gap:6px}
 .sw{width:20px;height:20px;border-radius:50%;padding:0;border:2px solid var(--side-line);background:linear-gradient(135deg,var(--b) 50%,var(--a) 50%)}
 .sw:hover{border-color:var(--side-t);background:linear-gradient(135deg,var(--b) 50%,var(--a) 50%)}
-.sw.on{border-color:#fff}
+.sw.on{border-color:var(--text)}
 /* 상세 패널 */
 .panel{position:fixed;top:0;right:0;bottom:0;width:min(580px,94vw);background:var(--panel);border-left:1px solid var(--line);box-shadow:-18px 0 48px rgba(0,0,0,.14);z-index:30;overflow:auto;padding:22px 26px 40px;animation:slidein .2s ease}
 .panel[hidden]{display:none}
@@ -379,7 +379,7 @@ dialog.cmdk{width:min(680px,94vw);margin-top:12vh;padding:0;overflow:hidden;back
 .demo-tag{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;padding:5px 6px 5px 12px;border-radius:999px;background:color-mix(in srgb,#a8701c 15%,transparent);color:#8a5a12}
 [data-theme="dark"] .demo-tag{color:#e0b060}
 .demo-tag button{padding:2px 8px;font-size:11px;border-radius:999px}
-#demoBtn{border-style:dashed}
+#demoBtn,#demoBtn2{border-style:dashed}
 
 /* 브랜드 */
 .mark{display:block}
@@ -439,6 +439,31 @@ dialog.cmdk{width:min(680px,94vw);margin-top:12vh;padding:0;overflow:hidden;back
 .law svg{width:10px;height:10px}
 .laws{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .laws .law{margin-left:0}
+
+/* 상단 모듈 바 */
+#app{flex-direction:column}
+.modbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:6px;height:56px;padding:0 16px;background:var(--side);color:var(--side-t)}
+.modbar .brand{padding:0 14px 0 4px;margin-right:6px}
+.modbar .brand small{display:none}
+#modTabs{display:flex;gap:4px}
+.mt{display:flex;align-items:center;gap:7px;padding:8px 13px;border-radius:9px;background:none;border:none;color:var(--side-t);font-weight:600;font-size:14px}
+.mt small{font-size:10.5px;font-weight:500;opacity:.7;letter-spacing:.03em}
+.mt:hover{background:var(--side-2);color:#fff}
+.mt.on{background:var(--panel);color:var(--text)}
+.mt.on small{opacity:.6}
+.mt em{font-style:normal;background:var(--danger);color:#fff;font-size:10.5px;border-radius:9px;padding:0 6px}
+.modbar .gsearch{width:min(330px,28vw)}
+.modbar .gsearch .fake{background:var(--side-2);border-color:transparent;color:var(--side-t)}
+.modbar .gsearch .fake:hover{background:var(--side-3);border-color:transparent}
+.modbar .gsearch kbd{background:transparent;border-color:var(--side-line);color:var(--side-t)}
+.modbar .gsearch>span:first-child{color:var(--side-t)}
+.body2{display:flex;flex:1;min-height:calc(100vh - 56px)}
+.side-head{padding:4px 10px 6px;font-size:16px;font-weight:800;color:var(--text)}
+.side-head small{display:block;font-size:11px;font-weight:500;color:var(--faint);margin-top:2px}
+.ws-empty{max-width:620px;margin:8vh auto;text-align:center}
+.ws-empty h2{margin:12px 0 6px}
+.ws-empty p{color:var(--sub);line-height:1.7}
+@media (max-width:1180px){.mt small{display:none}}
 </style>
 </head>
 <body>
@@ -458,41 +483,27 @@ dialog.cmdk{width:min(680px,94vw);margin-top:12vh;padding:0;overflow:hidden;back
   <div class="btns">
     <button id="reopenBtn" class="primary" hidden onclick="reopen()"></button>
     <button id="pickBtn" onclick="pick()">데이터 폴더 선택</button>
-    <button id="demoBtn" onclick="startDemo()">체험 모드로 둘러보기 (가상 데이터 · 저장 안 됨)</button>
+    <button id="demoBtn" onclick="startDemo('agency')">체험 ① 아웃소싱사 · 파견 운영 (채용·파견·근속)</button>
+    <button id="demoBtn2" onclick="startDemo('company')">체험 ② 제조사 · 인력운영 (정원·인건비·승진·조직개편)</button>
     <p class="demo-note">체험 모드의 인물·인원·실적 데이터는 모두 <b>허구</b>입니다. 기업명은 동남권 지역 예시로만 쓰였으며 실제 기업과 아무 관계가 없습니다.</p>
   </div>
   <p id="diag" class="diag"></p>
 </div>
 
 <div id="app" hidden>
-  <aside class="side">
-    <div class="brand"><span class="logo"><svg class="mark" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><path d="M32 56C22 54 11.5 44 11 29C21.5 30.5 29.5 39.5 32 56Z" fill="currentColor"/><path d="M32 56C42 54 52.5 44 53 29C42.5 30.5 34.5 39.5 32 56Z" fill="currentColor"/><path d="M32 56C25.5 47 25.5 33 32 24.5C38.5 33 38.5 47 32 56Z" fill="currentColor" opacity=".78"/><circle cx="32" cy="14" r="6.6" fill="currentColor"/></svg></span><div><b class="wm" style="font-size:16px;letter-spacing:.04em"><i>HR</i>OOT</b><small>파견 인력 운영</small></div></div>
-    <div class="sec">채용 관리</div>
-    <button class="nv" data-tab="dashboard" data-ic="dash" onclick="goTab('dashboard')"><span>대시보드</span><em id="alertDot" hidden></em></button>
-    <button class="nv" data-tab="calendar" data-ic="cal" onclick="goTab('calendar')"><span>캘린더</span></button>
-    <button class="nv" data-tab="postings" data-ic="post" onclick="goTab('postings')"><span>공고</span></button>
-    <button class="nv" data-tab="applicants" data-ic="user" onclick="goTab('applicants')"><span>지원자</span></button>
-    <div class="sec">인사 관리</div>
-    <button class="nv" data-tab="staff" data-ic="user" onclick="goTab('staff')"><span>재직자</span><em id="staffDot" hidden></em></button>
-    <button class="nv" data-tab="privacy" data-ic="shield" onclick="goTab('privacy')"><span>서류 보관·파기</span><em id="privDot" hidden></em></button>
-    <div class="sec">인사 분석</div>
-    <button class="nv" data-tab="analytics" data-ic="chart" onclick="goTab('analytics')"><span>실적 분석</span></button>
-    <div class="sec">거래처</div>
-    <button class="nv" data-tab="clients" data-ic="client" onclick="goTab('clients')"><span>고객사</span></button>
-    <div class="side-foot"><div class="themes"><span>테마</span><div id="themePick"></div></div><div id="folderName"></div><div id="saveState"></div></div>
-  </aside>
-  <div class="mainwrap">
-    <div class="topbar">
-      <div class="gsearch"><span data-ic="search"></span><button class="fake" onclick="openCmd()">검색하거나 명령 입력 (예: 홍길동 면접 내일 2시)<kbd>Ctrl K</kbd></button></div>
-      <span id="demoTag"></span><span class="sp"></span>
-      <button data-ic="import" onclick="bulkImport()">이력서 일괄 등록</button>
-      <details class="menu"><summary class="btn primary" data-ic="plus">새로 만들기</summary>
-        <div class="menu-list">
-          <button onclick="closeMenus();editPosting()">공고</button>
-          <button onclick="closeMenus();editApplicant().then(id => id && goto('applicants', id))">지원자</button>
-          <button onclick="closeMenus();editClient().then(id => id && goto('clients', id))">고객사</button>
-        </div></details>
-    </div>
+  <header class="modbar">
+    <div class="brand"><span class="logo"><svg class="mark" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><path d="M32 56C22 54 11.5 44 11 29C21.5 30.5 29.5 39.5 32 56Z" fill="currentColor"/><path d="M32 56C42 54 52.5 44 53 29C42.5 30.5 34.5 39.5 32 56Z" fill="currentColor"/><path d="M32 56C25.5 47 25.5 33 32 24.5C38.5 33 38.5 47 32 56Z" fill="currentColor" opacity=".78"/><circle cx="32" cy="14" r="6.6" fill="currentColor"/></svg></span><div><b class="wm" style="font-size:16px;letter-spacing:.04em"><i>HR</i>OOT</b><small id="wsName">파견 인력 운영</small></div></div>
+    <nav id="modTabs"></nav>
+    <span class="sp"></span>
+    <div class="gsearch"><span data-ic="search"></span><button class="fake" onclick="openCmd()">검색하거나 명령 입력<kbd>Ctrl K</kbd></button></div>
+    <span id="demoTag"></span>
+    <details class="menu"><summary class="btn primary" data-ic="plus">새로 만들기</summary>
+      <div class="menu-list" id="newMenu"></div></details>
+  </header>
+  <div class="body2">
+    <aside class="side"><div id="sideNav"></div>
+      <div class="side-foot"><div class="themes"><span>테마</span><div id="themePick"></div></div><div id="folderName"></div><div id="saveState"></div></div>
+    </aside>
     <main id="view"></main>
   </div>
   <aside id="panel" class="panel" hidden></aside>
@@ -691,20 +702,18 @@ const ic = (n, s = 16) => `<svg class="ic" width="${s}" height="${s}" viewBox="0
 const ini = n => `<span class="ini">${esc(String(n || '?').trim().charAt(0))}</span>`;
 const WEEK = ['일','월','화','수','목','금','토'];
 
-function goTab(t){ S.panel = null; S.tab = t; if(t in S.sel) S.sel[t] = null; render(); window.scrollTo(0, 0); }
-function goto(tab, id){ S.panel = null; S.tab = tab; S.sel[tab] = id; S.docCat = ''; render(); window.scrollTo(0, 0); }
+function goTab(t){ S.panel = null; S.tab = t; S.mod = modOf(t); if(t in S.sel) S.sel[t] = null; render(); window.scrollTo(0, 0); }
+function goto(tab, id){ S.panel = null; S.tab = tab; S.mod = modOf(tab); S.sel[tab] = id; S.docCat = ''; render(); window.scrollTo(0, 0); }
 function select(id){ goto(S.tab, id); }
 function closeMenus(){ document.querySelectorAll('details.menu[open]').forEach(d => d.open = false); }
 document.addEventListener('click', e => { if(!e.target.closest('details.menu')) closeMenus(); });
 
 function render(){
   closeMenus();
-  document.querySelectorAll('.nv').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
-  const n = expiring().filter(d => d.over).length; const dot = $('#alertDot'); dot.textContent = n; dot.hidden = !n;
-  const hn = hrAlerts().filter(x => x.days <= 30).length; const sd = $('#staffDot'); sd.textContent = hn; sd.hidden = !hn;
-  const pn = privacyCounts(); const pd = $('#privDot'); pd.textContent = pn.due + pn.reqOver; pd.hidden = !(pn.due + pn.reqOver);
+  renderShell();
   const id = S.sel[S.tab]; let html;
-  if(S.tab === 'dashboard') html = dashboard();
+  if(MOD_PAGES[S.tab]) html = MOD_PAGES[S.tab](id);
+  else if(S.tab === 'dashboard') html = dashboard();
   else if(S.tab === 'calendar') html = calendar();
   else if(S.tab === 'analytics') html = analytics();
   else if(S.tab === 'staff') html = staffList();
@@ -712,6 +721,7 @@ function render(){
   else if(S.tab === 'postings'){ const p = byId(D.postings, id); html = p ? postingDetail(p) : postingList(); }
   else if(S.tab === 'applicants'){ const x = byId(D.applicants, id); html = x ? applicantDetail(x) : applicantList(); }
   else { const c = byId(D.clients, id); html = c ? clientDetail(c) : clientList(); }
+  if(D.workspace === 'company') html = html.replaceAll('고객사', '사업장');
   $('#view').innerHTML = html;
   renderPanel();
 }
@@ -1033,7 +1043,8 @@ async function editPosting(id, presetClient){
     { key:'clientId', label:'고객사', type:'select', req:true, options: D.clients.slice().sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(c => [c.id, c.name]) },
     { key:'title', label:'직무 / 공고명', req:true, ph:'예: 생산직 2교대' },
     { key:'headcount', label:'모집 인원', type:'number' },
-    { key:'type', label:'근무 형태', type:'select', options:P_TYPES },
+    { key:'type', label: isCo() ? '고용 형태' : '근무 형태', type:'select', options:pTypes() },
+    ...(isCo() && hasOrg() ? [{ key:'orgId', label:'배치 조직', type:'select', options:(D.orgs || []).filter(isLeaf).map(o => [o.id, orgPath(o.id)]) }] : []),
     { key:'location', label:'근무지' },
     { key:'pay', label:'급여·조건', ph:'예: 시급 10,320원 / 주휴' },
     { key:'status', label:'상태', type:'select', options:P_STATUS },
@@ -2282,13 +2293,14 @@ function itemsHtml(groups){
 document.addEventListener('keydown', e => { if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !$('#app').hidden){ e.preventDefault(); if($('#cmdk').open) $('#cmdk').close(); else if(!$('#dlg').open) openCmd(); } });
 
 // ===== 체험 모드 (가상 데이터, 저장하지 않음) =====
-function startDemo(){
-  DEMO = true; root = null; D = demoData();
+function startDemo(kind){
+  DEMO = true; root = null; S.panel = null; Object.keys(S.sel).forEach(k => S.sel[k] = null);
+  D = kind === 'company' ? demoCompany() : demoData(); D.workspace = kind === 'company' ? 'company' : 'agency';
   $('#start').hidden = true; $('#app').hidden = false;
   $('#folderName').innerHTML = ic('folder', 14) + '<span>체험 모드</span>';
-  $('#demoTag').innerHTML = `<span class="demo-tag" title="기업명은 지역 예시일 뿐이며, 인물·인원·실적·거래 관계는 모두 허구입니다">체험 모드 · 모든 데이터 허구 · 실제 기업과 무관<button onclick="location.reload()">종료</button></span>`;
+  $('#demoTag').innerHTML = `<span class="demo-tag" title="기업명은 지역 예시일 뿐이며, 인물·인원·실적·거래 관계는 모두 허구입니다">체험 ${kind === 'company' ? '② 제조사' : '① 파견 운영'} · 모든 데이터 허구 · 실제 기업과 무관<button onclick="startDemo('${kind === 'company' ? 'agency' : 'company'}')">${kind === 'company' ? '①' : '②'}로 전환</button><button onclick="location.reload()">종료</button></span>`;
   demoPurge();
-  setSave('체험 모드 · 저장 안 됨'); S.tab = 'dashboard'; render();
+  setSave('체험 모드 · 저장 안 됨'); S.tab = kind === 'company' ? 'wfDash' : 'dashboard'; S.mod = modOf(S.tab); render();
 }
 // 체험 데이터: 지난 파기 대상은 기한 직후 정기 파기한 것으로 처리 (최근 도래분만 남김)
 async function demoPurge(){
@@ -2440,6 +2452,205 @@ function splashEnd(){
 }
 function splashHide(){ const el = $('#splash'); if(!el || el.classList.contains('hide')) return; el.classList.add('hide'); setTimeout(() => { if(splashStop) splashStop(); el.remove(); }, 750); }
 function splashSkip(){ if(appReady && performance.now() - splashT0 > 900) splashHide(); }
+
+// ===== HRMS 모듈 구조 (상단 모듈 → 왼쪽 메뉴 트리) =====
+const isCo = () => D.workspace === 'company';
+const MOD_PAGES = {};
+const MODULES = [
+  { k:'recruit', label:'채용', en:'Recruiting', items: b => [
+    ['채용 관리'], ['dashboard','대시보드','dash', b && badgeDash()], ['calendar','캘린더','cal'], ['postings','공고','post'], ['applicants','지원자','user'],
+    ['인사 관리'], ...(isCo() ? [] : [['staff','재직자 (파견)','user', b && badgeStaff()]]), ['privacy','서류 보관·파기','shield', b && badgePriv()],
+    ['분석'], ['analytics','채용·근속 분석','chart'],
+    [isCo() ? '사업장' : '거래처'], ['clients', isCo() ? '사업장' : '고객사', 'client'] ] },
+  { k:'wf', label:'인력운영', en:'Workforce', items: b => [
+    ['인력운영'], ['wfDash','인력 현황','dash'], ['wfTO','정원(TO) 관리','client', b && badgeTO()], ['wfPlan','라인별 TO 설계','cal', b && badgePlan()], ['wfCost','인건비 예산·실적','chart'] ] },
+  { k:'ops', label:'인사운영', en:'HR Operations', items: b => [
+    ['인사운영'], ['opsPeople','임직원 명부','user'], ['opsMoves','인사발령','import'], ['opsPromo','정기승진','chart'], ['opsReorg','조직개편','client'], ['opsFixed','기간제·파견 기간','file', b && badgeFixed()] ] },
+  { k:'rpt', label:'보고·분석', en:'Reporting', items: b => [
+    ['보고'], ['rptMonthly','월간 인력운영 보고서','file'], ['rptExcel','Excel 내보내기','download'], ['분석'], ['rptPeople','이직·근속 분석','chart'] ] }
+];
+const modOf = t => (MODULES.find(m => m.items(false).some(it => it[0] === t)) || MODULES[0]).k;
+const hasOrg = () => (D.orgs || []).length > 0;
+const badgeDash = () => expiring().filter(d => d.over).length;
+const badgeStaff = () => hrAlerts().filter(x => x.days <= 30).length;
+const badgePriv = () => { const p = privacyCounts(); return p.due + p.reqOver; };
+const badgeTO = () => hasOrg() ? toRows().filter(r => r.leaf && r.gap < 0).length : 0;
+const badgePlan = () => hasOrg() ? Object.values((D.linePlans || {})[planYear()] || {}).filter(p => p.status !== '확정').length : 0;
+const badgeFixed = () => hasOrg() ? fixedDue().filter(x => x.days <= 60).length : 0;
+function modBadge(k){ try{ const m = MODULES.find(x => x.k === k); return m.items(true).reduce((n, it) => n + (+it[3] || 0), 0); }catch(e){ return 0; } }
+function goMod(k){ const m = MODULES.find(x => x.k === k); goTab(m.items(false).find(it => it.length > 1)[0]); }
+function renderShell(){
+  S.mod = modOf(S.tab);
+  $('#modTabs').innerHTML = MODULES.map(m => { const n = modBadge(m.k);
+    return `<button class="mt ${S.mod === m.k ? 'on' : ''}" onclick="goMod('${m.k}')">${m.label}<small>${m.en}</small>${n ? `<em>${n}</em>` : ''}</button>`; }).join('');
+  const m = MODULES.find(x => x.k === S.mod);
+  $('#sideNav').innerHTML = `<div class="side-head">${m.label}<small>${m.en}${isCo() && D.company ? ' · ' + esc(D.company.name) : ''}</small></div>` +
+    m.items(true).map(it => it.length === 1 ? `<div class="sec">${it[0]}</div>`
+      : `<button class="nv ${S.tab === it[0] ? 'on' : ''}" onclick="goTab('${it[0]}')">${ic(it[2])}<span>${it[1]}</span>${it[3] ? `<em>${it[3]}</em>` : ''}</button>`).join('');
+  $('#wsName').textContent = isCo() ? '인력운영 HRMS' : '파견 인력 운영';
+  const acts = {
+    recruit: [['공고', 'editPosting()'], ['지원자', "editApplicant().then(id => id && goto('applicants', id))"], [isCo() ? '사업장' : '고객사', "editClient().then(id => id && goto('clients', id))"], ['이력서 일괄 등록', 'bulkImport()'], ['인사대장 가져오기', 'ledgerImport()']],
+    wf: [['채용 요청 (TO 부족)', "goTab('wfTO')"], ['라인 계획 추가', "goTab('wfPlan')"]],
+    ops: [['인사발령', 'editMove()'], ['임직원 등록', 'editEmployee()']],
+    rpt: [['월간 보고서', "goTab('rptMonthly')"], ['Excel 내보내기', "goTab('rptExcel')"]]
+  }[S.mod];
+  $('#newMenu').innerHTML = acts.map(([l, fn]) => `<button onclick="closeMenus();${fn}">${l}</button>`).join('');
+}
+function wsEmpty(){
+  return `<div class="ws-empty"><div class="logo" style="margin:0 auto;width:56px;height:56px;color:var(--pri)">${$('#start .logo').innerHTML}</div>
+    <h2>이 모듈은 자사 조직·정원 데이터로 동작합니다</h2>
+    <p>인력운영·인사운영·보고 모듈은 조직도, 정원(TO), 임직원 정보가 있어야 화면이 채워집니다.<br>
+    ${DEMO ? '지금은 <b>아웃소싱사(파견 운영)</b> 체험 데이터입니다. 제조사 체험으로 바꿔 보세요.' : '조직과 정원을 먼저 만들어 주세요.'}</p>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:18px">${DEMO ? `<button class="primary" onclick="startDemo('company')">${ic('client')}체험 ② 제조사 · 인력운영으로 전환</button>`
+      : `<button class="primary" onclick="createOrgTemplate()">${ic('plus')}기본 조직 만들기</button>`}</div></div>`;
+}
+async function createOrgTemplate(){
+  if(!confirm('기본 조직(경영지원·생산·연구·영업 부문)을 만들고 정원은 0으로 둡니다. 이후 정원(TO) 관리에서 수정하세요.')) return;
+  D.orgs = [['o1','경영지원부문',null,'부문'],['o11','인사팀','o1','팀'],['o2','생산부문',null,'부문'],['o21','생산1팀','o2','팀'],['o3','연구소',null,'부문'],['o4','영업부문',null,'부문']]
+    .map(([id, name, parentId, kind]) => ({ id, name, parentId, kind, siteId:'', to:{ 정규:0, 계약:0, 파견:0 } }));
+  D.employees ??= []; D.moves ??= []; D.linePlans ??= {}; D.costBudget ??= {}; D.costAssump ??= { loadRate:0.12 };
+  await commit();
+}
+
+// ===== 조직·임직원 공통 =====
+const EMP_TYPES = ['정규','계약','파견'];
+const GRADES = ['사원','주임','대리','과장','차장','부장'];
+const orgById = id => (D.orgs || []).find(o => o.id === id);
+const orgKids = id => (D.orgs || []).filter(o => o.parentId === id);
+const isLeaf = o => !orgKids(o.id).length;
+function orgPath(id){ const out = []; let o = orgById(id); while(o){ out.unshift(o.name); o = orgById(o.parentId); } return out.join(' › '); }
+function orgDesc(id){ const out = [id]; orgKids(id).forEach(k => out.push(...orgDesc(k.id))); return out; }
+const activeEmps = (at = ymd(new Date())) => (D.employees || []).filter(e => e.hiredAt <= at && (!e.leftAt || e.leftAt > at));
+const toTotal = o => EMP_TYPES.reduce((n, t) => n + (+(o.to || {})[t] || 0), 0);
+function toRows(){
+  const act = activeEmps();
+  const rows = (D.orgs || []).map(o => {
+    const ids = orgDesc(o.id), leaf = isLeaf(o);
+    const to = leaf ? toTotal(o) : ids.filter(i => isLeaf(orgById(i))).reduce((n, i) => n + toTotal(orgById(i)), 0);
+    const cur = act.filter(e => ids.includes(e.orgId)).length;
+    const byType = EMP_TYPES.map(t => act.filter(e => ids.includes(e.orgId) && e.type === t).length);
+    const posts = D.postings.filter(p => p.orgId && ids.includes(p.orgId) && p.status === '진행');
+    const pipe = D.applications.filter(a => posts.some(p => p.id === a.postingId) && ['면접','합격'].includes(a.status)).length;
+    const soon = D.applications.filter(a => posts.some(p => p.id === a.postingId) && a.status === '합격').length;
+    const opening = posts.reduce((n, p) => n + Math.max(0, (+p.headcount || 0) - D.applications.filter(a => a.postingId === p.id && a.hiredAt).length), 0);
+    return { o, leaf, to, cur, byType, gap: cur - to, pipe, soon, opening, posts };
+  });
+  return rows;
+}
+const empName = e => e.name || (byId(D.applicants, e.applicantId) || {}).name || '-';
+function fixedDue(){
+  const t = ymd(new Date());
+  return activeEmps().filter(e => e.type !== '정규').map(e => {
+    const lim = minusDay(addMonths(e.type === '파견' ? (e.dispatchStart || e.hiredAt) : e.hiredAt, 24));
+    return { e, lim, days: daysTo(lim) };
+  }).sort((a, b) => a.days - b.days);
+}
+const planYear = () => String(new Date().getFullYear() + 1);
+const curYear = () => String(new Date().getFullYear());
+const lineReq = p => { const avail = p.days * p.hours * (1 - p.absence); return Math.ceil(p.volume * p.stdMH / Math.max(1, avail)) + (+p.fixed || 0); };
+const pTypes = () => isCo() ? ['정규','계약'] : ['파견'];
+
+// ===== 체험 ② 제조사 데이터 (모두 허구) =====
+function demoCompany(){
+  const base = demoData();
+  let seed = 7240913; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const T = new Date(ymd(new Date()) + 'T00:00'), today = ymd(T);
+  const sur = '김이박최정강조윤장임한오서신권황안송류홍전고문양배'.split(''), given = ['민준','서윤','도윤','하은','시우','지유','주원','서아','지호','하린','준우','수아','현우','지안','건우','윤서','우진','채은','선우','예린','태윤','소윤'];
+  const sites = [['s1','창원 본사','본관'],['s2','창원1공장','1공장'],['s3','창원2공장','2공장']].map(([id, name, site]) => ({ id, name, site, contact:'담당자(가상)', phone:'055-000-' + (2000 + +id.slice(1)), memo:'체험용 허구 데이터', createdAt:'2020-01-02T00:00:00Z' }));
+  // 조직: [id, 이름, 상위, 구분, 사업장, 정원{정규,계약,파견}]
+  const O = [
+    ['o1','경영지원부문',null,'부문','s1'], ['o11','인사팀','o1','팀','s1',[8,0,1]], ['o12','재무팀','o1','팀','s1',[7,0,1]], ['o13','구매팀','o1','팀','s1',[24,2,0]],
+    ['o2','생산부문',null,'부문','s2'], ['o21','생산1팀','o2','팀','s2'], ['o211','생산1팀 관리','o21','팀','s2',[4,0,0]], ['L1','A라인 (본체 조립)','o21','라인','s2'], ['L2','B라인 (주축 가공)','o21','라인','s2'],
+    ['o22','생산2팀','o2','팀','s3'], ['o221','생산2팀 관리','o22','팀','s3',[4,0,0]], ['L3','C라인 (전장 조립)','o22','라인','s3'], ['L4','D라인 (검사·출하)','o22','라인','s3'],
+    ['o23','설비기술팀','o2','팀','s2',[42,2,0]], ['o24','품질보증팀','o2','팀','s3',[36,9,0]],
+    ['o3','연구소',null,'부문','s1'], ['o31','개발1팀 (기구)','o3','팀','s1',[46,0,1]], ['o32','개발2팀 (제어 SW)','o3','팀','s1',[44,0,0]],
+    ['o4','영업부문',null,'부문','s1'], ['o41','국내영업팀','o4','팀','s1',[12,0,0]], ['o42','해외영업팀','o4','팀','s1',[10,0,0]]
+  ];
+  const orgs = O.map(([id, name, parentId, kind, siteId, to]) => ({ id, name, parentId, kind, siteId, to: to ? { 정규:to[0], 계약:to[1], 파견:to[2] } : { 정규:0, 계약:0, 파견:0 } }));
+  // 라인 계획 → 라인 정원 (생산라인은 직접생산공정이므로 파견 없음)
+  const P26 = { L1:['공작기계 본체 조립', 5200, 15.8, 4], L2:['주축 가공', 4100, 19.0, 6], L3:['전장 조립', 3600, 20.0, 8], L4:['검사·출하', 3000, 22.5, 9] };
+  const mkPlan = (v, mh, extra) => ({ product:'', volume:v, stdMH:mh, shifts:2, days:245, hours:8, absence:0.08, fixed:2, ...extra });
+  const linePlans = { [curYear()]: {}, [planYear()]: {} };
+  const growth = { L1:[1.05, '확정', '설비 증설 없이 물량 소폭 증가'], L2:[1.22, '생산팀 합의', '신규 수주로 주축 가공 물량 22% 증가'], L3:[0.92, 'HRBP 협의', '자동 체결기 도입으로 대당 공수 감소 예상'], L4:[1.08, '초안', '출하 검사 기준 강화 검토 중'] };
+  Object.entries(P26).forEach(([id, [prod, v, mh, contract]]) => {
+    const p = mkPlan(v, mh, { product:prod, status:'확정', log:[{ at:addDaysTo(today, -330), role:'인력운영', note:'2026 정원 확정' }] });
+    linePlans[curYear()][id] = p;
+    const req = lineReq(p), o = orgs.find(x => x.id === id); o.to = { 정규: req - contract, 계약: contract, 파견: 0 };
+    const [g, st, note] = growth[id];
+    const v2 = Math.round(v * (id === 'L3' ? 1.02 : g) / 10) * 10, mh2 = id === 'L3' ? +(mh * 0.9).toFixed(1) : mh;
+    const steps = ['초안','HRBP 협의','생산팀 합의','확정'], upto = steps.indexOf(st);
+    const log = steps.slice(0, upto + 1).map((s, i) => ({ at:addDaysTo(today, -40 + i * 9), role: ['인력운영','HRBP','생산팀','인력운영'][i], note: i === 0 ? '사업계획 물량 반영 초안' : i === 1 ? note : i === 2 ? '라인 편성·교대 기준 합의' : '경영진 보고 후 확정' }));
+    linePlans[planYear()][id] = mkPlan(v2, mh2, { product:prod, status:st, log });
+  });
+  // 채용 모듈: 사업장·직무로 재구성 (정규·계약만 채용, 파견은 파견사업주 경유)
+  const roles = [['L1','생산직 (A라인)','정규'],['L2','생산직 (B라인)','정규'],['L3','생산직 (C라인)','계약'],['L4','생산 검사원 (D라인)','계약'],['o23','설비 보전 엔지니어','정규'],
+    ['o24','품질 검사원','계약'],['o31','기구설계 연구원','정규'],['o32','제어 SW 연구원','정규'],['o13','구매 담당','정규'],['o41','국내영업 담당','정규']];
+  base.clients = sites;
+  base.postings.forEach((p, i) => { const [org, title, type] = roles[i % roles.length]; const o = orgs.find(x => x.id === org);
+    Object.assign(p, { orgId:org, title, type, empType:type, clientId:o.siteId, location:sites.find(s => s.id === o.siteId).name, pay:type === '정규' ? '회사 내규 (가상)' : '계약 1년 · 회사 내규 (가상)', memo:'' }); });
+  base.applications.forEach(a => { delete a.contracts; a.docs = a.docs || {}; });
+  // 임직원: 채용 모듈 입사자 → 그대로 임직원 (사람 한 명 = 기록 하나)
+  const SAL = { 사원:3900, 주임:4400, 대리:5000, 과장:5900, 차장:6900, 부장:8100 };
+  const employees = [], moves = []; let ei = 0;
+  const addEmp = e => { e.id = 'e' + (++ei); employees.push(e); return e; };
+  base.applications.filter(a => a.hiredAt).forEach(a => { const p = base.postings.find(x => x.id === a.postingId); const ap = base.applicants.find(x => x.id === a.applicantId);
+    const e = addEmp({ applicantId:a.applicantId, name:ap.name, birth:ap.birth, orgId:p.orgId, type:p.empType, grade:'사원', gradeSince:a.hiredAt, hiredAt:a.hiredAt, leftAt:a.leftAt || '', leftReason:a.leftAt ? (a.leftReason === '계약만료' ? '계약만료' : '자발적 이직') : '',
+      annual: Math.round((p.empType === '정규' ? SAL.사원 : 3600) * (0.95 + rnd() * 0.1)), evals:{} });
+    if(e.type === '계약'){ e.contractEnd = minusDay(addMonths(e.hiredAt, 12)); }
+    a.employeeId = e.id; });
+  // 기존 재직자·퇴직자 채우기
+  const gradeOf = yrs => yrs < 3 ? '사원' : yrs < 6 ? '주임' : yrs < 9 ? '대리' : yrs < 13 ? '과장' : yrs < 17 ? '차장' : '부장';
+  const yAgo = y => { const d = new Date(T); d.setDate(d.getDate() - Math.round(y * 365)); return ymd(d); };
+  const SHORT = { L1:-3, L2:-2, L3:-1, o23:-3, o31:-4, o32:-1, o13:1 };
+  orgs.filter(o => !orgs.some(k => k.parentId === o.id)).forEach(o => {
+    EMP_TYPES.forEach(type => {
+      let need = (o.to[type] || 0) + (type === '정규' ? (SHORT[o.id] || 0) : 0) - employees.filter(e => e.orgId === o.id && e.type === type && !e.leftAt).length;
+      for(let k = 0; k < need; k++){
+        const yrs = type === '정규' ? 0.6 + rnd() * (o.kind === '라인' ? 14 : 18) : 0.2 + rnd() * 1.75;
+        const g = type === '정규' ? (rnd() < 0.15 ? GRADES[Math.max(0, GRADES.indexOf(gradeOf(yrs)) - 1)] : gradeOf(yrs)) : '사원';
+        const hired = yAgo(yrs), gi = GRADES.indexOf(g);
+        const since = gi ? yAgo(Math.max(0.1, yrs - [0, 3, 6, 9, 13, 17][gi] + rnd() * 0.5)) : hired;
+        const e = addEmp({ name:pick(sur) + pick(given), birth:yAgo(yrs + 24 + rnd() * 6), orgId:o.id, type, grade:g, gradeSince: since < hired ? hired : since, hiredAt:hired, leftAt:'', leftReason:'',
+          annual: type === '파견' ? 4100 : type === '계약' ? Math.round(3600 * (0.95 + rnd() * 0.1)) : Math.round(SAL[g] * (0.92 + rnd() * 0.16)), evals:{} });
+        if(type === '계약') e.contractEnd = minusDay(addMonths(hired, yrs > 1 ? 24 : 12));
+        if(type === '파견'){ e.dispatchStart = hired; e.agency = '파견사업주(가상)'; e.job = o.id === 'o31' ? '전산자료 입력원' : '사무보조원'; }
+      }
+    });
+  });
+  // 과거 퇴직자 (최근 30개월)
+  const lineOrgs = orgs.filter(o => !orgs.some(k => k.parentId === o.id) && toTotal(o) > 0);
+  for(let k = 0; k < 58; k++){
+    const o = pick(lineOrgs), left = yAgo(rnd() * 2.5), type = o.kind === '라인' && rnd() < 0.35 ? '계약' : '정규';
+    const yrs = type === '계약' ? 0.3 + rnd() * 1.6 : 0.4 + rnd() * 8, hired = (() => { const d = new Date(left + 'T00:00'); d.setDate(d.getDate() - Math.round(yrs * 365)); return ymd(d); })();
+    const g = type === '정규' ? gradeOf(yrs) : '사원';
+    addEmp({ name:pick(sur) + pick(given), birth:yAgo(28 + rnd() * 15), orgId:o.id, type, grade:g, gradeSince:hired, hiredAt:hired, leftAt:left,
+      leftReason: type === '계약' && rnd() < 0.6 ? '계약만료' : pick(['자발적 이직','타사 이직','개인 사정','자발적 이직','정년퇴직']), annual: type === '계약' ? 3600 : SAL[g], evals:{} });
+  }
+  // 평가 (최근 2년), 발령 이력
+  const y1 = String(T.getFullYear() - 1), y2 = String(T.getFullYear() - 2);
+  employees.forEach(e => {
+    [y2, y1].forEach(y => { if(e.hiredAt < y + '-07-01' && (!e.leftAt || e.leftAt > y + '-12-31')) e.evals[y] = rnd() < 0.08 ? 'S' : rnd() < 0.3 ? 'A' : rnd() < 0.82 ? 'B' : 'C'; });
+    moves.push({ id:'m' + moves.length, empId:e.id, kind:'입사', date:e.hiredAt, to:e.orgId, note:e.applicantId ? '채용 모듈에서 입사' : '' });
+    if(e.grade !== '사원') moves.push({ id:'m' + moves.length, empId:e.id, kind:'승진', date:e.gradeSince, to:e.orgId, toGrade:e.grade, fromGrade:GRADES[GRADES.indexOf(e.grade) - 1] });
+    if(e.leftAt) moves.push({ id:'m' + moves.length, empId:e.id, kind:'퇴직', date:e.leftAt, from:e.orgId, note:e.leftReason });
+  });
+  for(let k = 0; k < 12; k++){ const e = pick(employees.filter(x => !x.leftAt && x.type === '정규')); const to = pick(['o23','o24','o13','o31']); if(to === e.orgId) continue;
+    const d = yAgo(rnd() * 0.9); moves.push({ id:'m' + moves.length, empId:e.id, kind:'전보', date:d, from:e.orgId, to, note:'조직 운영상 필요' }); e.orgId = to; }
+  // 인건비 예산 (올해, 조직별 월) = 정원 × 평균 인건비 × (1 + 가산율), 월별 소폭 상승
+  const costBudget = { [curYear()]: {} };
+  orgs.filter(o => !orgs.some(k => k.parentId === o.id)).forEach(o => {
+    const es = employees.filter(e => e.orgId === o.id); const avg = es.length ? es.reduce((n, e) => n + e.annual, 0) / es.length : 4500;
+    costBudget[curYear()][o.id] = Array.from({ length:12 }, (_, m) => Math.round(toTotal(o) * avg / 12 * 1.12 * (1 + m * 0.002)));
+  });
+  return { ...base, workspace:'company', company:{ name:'한결기계 (가상)' }, orgs, employees, moves, linePlans, costBudget, costAssump:{ loadRate:0.12 },
+    promo:{ date: (T.getFullYear() + 1) + '-01-01', rules:{ 사원:{ years:3, to:10 }, 주임:{ years:3, to:8 }, 대리:{ years:4, to:5 }, 과장:{ years:4, to:3 }, 차장:{ years:5, to:1 } }, minEval:'B', decisions:{} } };
+}
+
+// 아직 구현 전 화면 (단계별로 교체)
+['wfDash','wfTO','wfPlan','wfCost','opsPeople','opsMoves','opsPromo','opsReorg','opsFixed','rptMonthly','rptExcel','rptPeople'].forEach(t => {
+  if(!MOD_PAGES[t]) MOD_PAGES[t] = () => hasOrg() ? pageHead(MODULES.flatMap(m => m.items(false)).find(it => it[0] === t)[1], '다음 단계에서 구현됩니다') : wsEmpty();
+});
 
 // ===== 테마 =====
 const THEMES = [['terra','테라코타','#b0603f','#f3f1ee'],['sage','세이지','#587a62','#f5f3ed'],['dark','다크','#8db4a0','#1f2328']];
