@@ -452,7 +452,12 @@ dialog.cmdk{width:min(680px,94vw);margin-top:12vh;padding:0;overflow:hidden;back
 .mt.on{background:var(--panel);color:var(--text)}
 .mt.on small{opacity:.6}
 .mt em{font-style:normal;background:var(--danger);color:#fff;font-size:10.5px;border-radius:9px;padding:0 6px}
-.modbar .gsearch{width:min(330px,28vw)}
+.modbar .gsearch{width:min(260px,20vw);flex:none}
+.modbar{min-width:0}
+.modbar .demo-tag{max-width:330px;overflow:hidden}
+.modbar .demo-tag .dt-t{overflow:hidden;text-overflow:ellipsis}
+.cal-row{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line-2)}
+.cal-row:last-child{border:none}
 .modbar .gsearch .fake{background:var(--side-2);border-color:transparent;color:var(--side-t)}
 .modbar .gsearch .fake:hover{background:var(--side-3);border-color:transparent}
 .modbar .gsearch kbd{background:transparent;border-color:var(--side-line);color:var(--side-t)}
@@ -463,7 +468,28 @@ dialog.cmdk{width:min(680px,94vw);margin-top:12vh;padding:0;overflow:hidden;back
 .ws-empty{max-width:620px;margin:8vh auto;text-align:center}
 .ws-empty h2{margin:12px 0 6px}
 .ws-empty p{color:var(--sub);line-height:1.7}
-@media (max-width:1180px){.mt small{display:none}}
+@media (max-width:1560px){.mt small{display:none}}
+@media (max-width:1200px){.modbar .gsearch{display:none}}
+
+/* 인력운영 */
+.ostack{display:flex;height:14px;border-radius:5px;overflow:hidden;background:var(--soft)}
+.ostack i{display:block;height:100%}
+.totbl tr.grp td{background:var(--soft)}
+.toin{width:64px;text-align:right;padding:4px 6px}
+.unit{display:flex;align-items:center;gap:4px}.unit em{font-style:normal;font-size:11px;color:var(--faint);min-width:24px}
+.plan .plan-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:18px;margin-top:16px}
+.plan .plan-in{grid-template-columns:repeat(4,minmax(0,1fr))}
+.plan-out{background:color-mix(in srgb,var(--pri-bg) 60%,var(--panel));border:1px solid var(--pri-line);border-radius:12px;padding:14px 16px}
+.plan-out .big{font-size:34px;font-weight:800;letter-spacing:-.02em;color:var(--pri)}.plan-out .big small{font-size:14px;color:var(--sub);margin-left:3px}
+.plan-out .calc{font-size:11.5px;color:var(--sub);line-height:1.6;margin-top:6px;font-variant-numeric:tabular-nums}
+.plan-out .delta{font-weight:700;margin-top:8px;font-size:13px}
+.plan-foot{display:flex;align-items:center;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line-2)}
+.plog{flex:1;display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--sub);min-width:0}
+.stepper{display:flex;align-items:center;gap:4px;font-size:11.5px}
+.stepper span{padding:3px 9px;border-radius:999px;background:var(--soft2);color:var(--faint);font-weight:600;white-space:nowrap}
+.stepper span.done{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.stepper span.cur{background:var(--pri);color:var(--on-pri)}
+.stepper i{width:10px;height:1px;background:var(--line)}
 </style>
 </head>
 <body>
@@ -924,9 +950,11 @@ function closePanel(){ S.panel = null; render(); }
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && S.panel && !$('#dlg').open && !$('#cmdk')?.open) closePanel(); });
 function renderPanel(){
   const el = $('#panel'); const P = S.panel;
-  const obj = P && (P.type === 'applicant' ? byId(D.applicants, P.id) : byId(D.clients, P.id));
+  const obj = P && (P.type === 'applicant' ? byId(D.applicants, P.id) : P.type === 'org' ? orgById(P.id) : P.type === 'emp' ? (D.employees || []).find(e => e.id === P.id) : byId(D.clients, P.id));
   if(!obj){ S.panel = null; el.hidden = true; el.innerHTML = ''; return; }
-  el.innerHTML = P.type === 'applicant' ? applicantPanel(obj, P.appId) : clientPanel(obj);
+  let ph = P.type === 'applicant' ? applicantPanel(obj, P.appId) : P.type === 'org' ? orgPanel(obj) : P.type === 'emp' ? empPanel(obj) : clientPanel(obj);
+  if(isCo()) ph = ph.replaceAll('고객사', '사업장');
+  el.innerHTML = ph;
   el.hidden = false;
 }
 const panelTop = (label, full) => `<div class="ptop">${label}<span class="sp"></span><button class="sm" onclick="${full}">전체 페이지</button><button class="xbtn" title="닫기 (Esc)" onclick="closePanel()">✕</button></div>`;
@@ -1152,13 +1180,13 @@ async function setStatus(id, st){
   } else if(!HIRED.includes(st)){ a.hiredAt = ''; a.leftAt = ''; a.leftReason = ''; }
   a.maxStage = Math.max(a.maxStage ?? reachedStage(a), STAGE_ORDER[st] ?? -1);
   if(['불합격','중도이탈','입사'].includes(st)) a.decidedAt = ymd(new Date());
-  a.status = st; a.updatedAt = now(); await commit();
+  a.status = st; a.updatedAt = now(); syncEmployee(a); await commit();
 }
 async function setAppField(id, k, v){
   const a = byId(D.applications, id); if(!a) return;
   a[k] = v;
   if(a.hiredAt && a.leftAt && a.leftAt < a.hiredAt){ alert('퇴사일이 입사일보다 빠릅니다.'); a[k] = ''; }
-  a.updatedAt = now(); await commit();
+  a.updatedAt = now(); syncEmployee(a); await commit();
 }
 const monthsBetween = (a, b) => { const x = new Date(a), y = new Date(b); let m = (y.getFullYear() - x.getFullYear()) * 12 + y.getMonth() - x.getMonth(); if(y.getDate() < x.getDate()) m--; return Math.max(0, m); };
 function tenureText(a){ if(!a.hiredAt) return ''; if(a.onLeave && !a.leftAt) return '휴직 중 · ' + tenureCore(a); return tenureCore(a); }
@@ -1181,7 +1209,7 @@ async function editApplication(id){
   if(!r) return;
   if(r.action === 'delete'){ D.applications = D.applications.filter(x => x.id !== id); await commit(); return; }
   if(r.data.hiredAt && r.data.leftAt && r.data.leftAt < r.data.hiredAt){ alert('퇴사일이 입사일보다 빠릅니다.'); return; }
-  Object.assign(a, r.data, { updatedAt:now() }); a.maxStage = Math.max(a.maxStage ?? -1, reachedStage(a)); await commit();
+  Object.assign(a, r.data, { updatedAt:now() }); a.maxStage = Math.max(a.maxStage ?? -1, reachedStage(a)); syncEmployee(a); await commit();
 }
 
 // ===== 서류 =====
@@ -2227,7 +2255,7 @@ async function cmdStatus(appId, st, d){
   else if(st === '중도이탈' && a.hiredAt){ if(d < a.hiredAt){ alert('퇴사일이 입사일보다 빠릅니다.'); return; } a.leftAt = d; }
   else if(st === '중도이탈' && a.status === '입사'){ return setStatus(appId, st); }
   else if(!HIRED.includes(st)){ a.hiredAt = ''; a.leftAt = ''; a.leftReason = ''; }
-  a.status = st; a.updatedAt = now(); await commit(); toast(`${ap.name} ${st === '중도이탈' && a.hiredAt ? '퇴사' : st} 처리됨`);
+  a.status = st; a.updatedAt = now(); syncEmployee(a); await commit(); toast(`${ap.name} ${st === '중도이탈' && a.hiredAt ? '퇴사' : st} 처리됨`);
 }
 async function cmdSchedule(pid, kind, v){ D.schedules.push({ id:uid(), postingId:pid, kind, datetime:v, note:'' }); await commit(); toast(`${byId(D.postings, pid).title} ${kind} ${fmtDT(v.slice(0, 10), v.slice(11))} 등록됨`); }
 const CMDS = () => [
@@ -2298,7 +2326,7 @@ function startDemo(kind){
   D = kind === 'company' ? demoCompany() : demoData(); D.workspace = kind === 'company' ? 'company' : 'agency';
   $('#start').hidden = true; $('#app').hidden = false;
   $('#folderName').innerHTML = ic('folder', 14) + '<span>체험 모드</span>';
-  $('#demoTag').innerHTML = `<span class="demo-tag" title="기업명은 지역 예시일 뿐이며, 인물·인원·실적·거래 관계는 모두 허구입니다">체험 ${kind === 'company' ? '② 제조사' : '① 파견 운영'} · 모든 데이터 허구 · 실제 기업과 무관<button onclick="startDemo('${kind === 'company' ? 'agency' : 'company'}')">${kind === 'company' ? '①' : '②'}로 전환</button><button onclick="location.reload()">종료</button></span>`;
+  $('#demoTag').innerHTML = `<span class="demo-tag" title="모든 인물·인원·실적 데이터는 허구이며 실제 기업과 무관합니다"><span class="dt-t">체험 ${kind === 'company' ? '② 제조사' : '① 파견 운영'} · 허구 데이터</span><button onclick="startDemo('${kind === 'company' ? 'agency' : 'company'}')">${kind === 'company' ? '①' : '②'}로 전환</button><button onclick="location.reload()">종료</button></span>`;
   demoPurge();
   setSave('체험 모드 · 저장 안 됨'); S.tab = kind === 'company' ? 'wfDash' : 'dashboard'; S.mod = modOf(S.tab); render();
 }
@@ -2646,6 +2674,215 @@ function demoCompany(){
   return { ...base, workspace:'company', company:{ name:'한결기계 (가상)' }, orgs, employees, moves, linePlans, costBudget, costAssump:{ loadRate:0.12 },
     promo:{ date: (T.getFullYear() + 1) + '-01-01', rules:{ 사원:{ years:3, to:10 }, 주임:{ years:3, to:8 }, 대리:{ years:4, to:5 }, 과장:{ years:4, to:3 }, 차장:{ years:5, to:1 } }, minEval:'B', decisions:{} } };
 }
+
+// ===== 인력운영 · Workforce =====
+const won = v => { const a = Math.abs(v), sg = v < 0 ? '-' : ''; return a >= 10000 ? sg + (a / 10000).toFixed(1) + '억' : sg + Math.round(a).toLocaleString() + '만'; };
+const LOAD = () => 1 + ((D.costAssump || {}).loadRate ?? 0.12);
+const empMonthCost = e => e.type === '파견' ? e.annual / 12 : e.annual / 12 * LOAD();
+const monthMid = (y, m) => `${y}-${pad(m)}-15`;
+function costSeries(year = curYear(), orgIds = null){
+  const inOrg = e => !orgIds || orgIds.includes(e.orgId);
+  const nowM = new Date().getFullYear() + '' === year ? new Date().getMonth() + 1 : (year < curYear() ? 13 : 0);
+  const act = activeEmps().filter(inOrg);
+  const joinSoon = D.applications.filter(a => a.status === '합격').map(a => byId(D.postings, a.postingId)).filter(p => p && p.orgId && (!orgIds || orgIds.includes(p.orgId)));
+  const avgNew = 3900 / 12 * LOAD();
+  const bud = Array(12).fill(0); Object.entries((D.costBudget || {})[year] || {}).forEach(([oid, arr]) => { if(!orgIds || orgIds.includes(oid)) arr.forEach((v, i) => bud[i] += v); });
+  const actual = [], forecast = [];
+  for(let m = 1; m <= 12; m++){
+    if(m <= nowM){ const at = monthMid(year, m); actual.push(Math.round((D.employees || []).filter(e => inOrg(e) && e.hiredAt <= at && (!e.leftAt || e.leftAt > at)).reduce((n, e) => n + empMonthCost(e), 0))); forecast.push(null); }
+    else { actual.push(null); forecast.push(Math.round(act.reduce((n, e) => n + empMonthCost(e), 0) + joinSoon.length * avgNew)); }
+  }
+  return { bud, actual, forecast, nowM };
+}
+function costChart(cs, h = 190){
+  const vals = [...cs.bud, ...cs.actual.filter(v => v != null), ...cs.forecast.filter(v => v != null)];
+  const max = Math.max(...vals) * 1.04, min = Math.min(...vals) * 0.9, W = 600, top = 10, bot = h - 26;
+  const X = i => 40 + i * ((W - 60) / 11), Y = v => bot - (v - min) / (max - min || 1) * (bot - top);
+  const ticks = [min, (min + max) / 2, max];
+  const bars = cs.actual.map((v, i) => v == null ? '' : `<rect x="${X(i) - 11}" y="${Y(v)}" width="22" height="${bot - Y(v)}" rx="3" fill="var(--pri)" opacity="${v > cs.bud[i] ? 1 : .72}"><title>${i + 1}월 실적 ${won(v)} / 예산 ${won(cs.bud[i])}</title></rect>`).join('');
+  const fbars = cs.forecast.map((v, i) => v == null ? '' : `<rect x="${X(i) - 11}" y="${Y(v)}" width="22" height="${bot - Y(v)}" rx="3" fill="none" stroke="var(--pri)" stroke-dasharray="3 2"><title>${i + 1}월 전망 ${won(v)}</title></rect>`).join('');
+  const line = `<polyline fill="none" stroke="var(--text)" stroke-width="1.4" stroke-dasharray="4 3" points="${cs.bud.map((v, i) => X(i) + ',' + Y(v)).join(' ')}"/>`;
+  return `<svg viewBox="0 0 ${W} ${h}" width="100%"><g font-size="10" fill="var(--sub)">${ticks.map(v => `<line x1="34" x2="${W - 8}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line-2)"/><text x="0" y="${Y(v) + 3}">${won(v)}</text>`).join('')}
+    ${cs.bud.map((_, i) => `<text x="${X(i) - 7}" y="${h - 8}">${i + 1}월</text>`).join('')}</g>${bars}${fbars}${line}</svg>
+    <div class="legend"><i style="background:var(--pri)"></i>실적 <i style="border:1px dashed var(--pri);background:transparent"></i>전망 <i style="height:0;border-top:2px dashed var(--text);width:18px;background:transparent"></i>예산</div>`;
+}
+function hcTrend(){
+  const out = []; const T = new Date();
+  for(let k = 11; k >= 0; k--){ const d = new Date(T.getFullYear(), T.getMonth() - k, 15), at = ymd(d), ms = ymd(new Date(d.getFullYear(), d.getMonth(), 1)), me = ymd(new Date(d.getFullYear(), d.getMonth() + 1, 0));
+    out.push({ m: d.getMonth() + 1, n: activeEmps(at).length, inn: (D.employees || []).filter(e => e.hiredAt >= ms && e.hiredAt <= me).length, out: (D.employees || []).filter(e => e.leftAt && e.leftAt >= ms && e.leftAt <= me).length }); }
+  return out;
+}
+function hcChart(tr){
+  const W = 600, h = 170, bot = h - 24, mx = Math.max(...tr.map(t => t.n)), mn = Math.min(...tr.map(t => t.n)) - 6, flowMax = Math.max(4, ...tr.map(t => Math.max(t.inn, t.out)));
+  const X = i => 40 + i * ((W - 60) / 11), Y = v => 14 + (mx - v) / (mx - mn || 1) * (bot - 60), F = v => v / flowMax * 34;
+  return `<svg viewBox="0 0 ${W} ${h}" width="100%"><g font-size="10" fill="var(--sub)">${tr.map((t, i) => `<text x="${X(i) - 7}" y="${h - 6}">${t.m}월</text>`).join('')}</g>
+    ${tr.map((t, i) => `<rect x="${X(i) - 9}" y="${bot - F(t.inn)}" width="8" height="${F(t.inn)}" fill="var(--ok)" opacity=".7"><title>${t.m}월 입사 ${t.inn}</title></rect><rect x="${X(i) + 1}" y="${bot - F(t.out)}" width="8" height="${F(t.out)}" fill="var(--danger)" opacity=".6"><title>${t.m}월 퇴직 ${t.out}</title></rect>`).join('')}
+    <polyline fill="none" stroke="var(--pri)" stroke-width="2.2" points="${tr.map((t, i) => X(i) + ',' + Y(t.n)).join(' ')}"/>
+    ${tr.map((t, i) => `<circle cx="${X(i)}" cy="${Y(t.n)}" r="3" fill="var(--pri)"><title>${t.m}월 ${t.n}명</title></circle><text x="${X(i) - 9}" y="${Y(t.n) - 7}" font-size="9.5" fill="var(--sub)">${t.n}</text>`).join('')}</svg>
+    <div class="legend"><i style="background:var(--pri)"></i>재직 인원 <i style="background:var(--ok)"></i>입사 <i style="background:var(--danger)"></i>퇴직</div>`;
+}
+const gapBadge = d => `<span class="ratec" style="background:color-mix(in srgb,${d < 0 ? 'var(--danger)' : d > 0 ? '#a8701c' : 'var(--ok)'} 14%,transparent);color:${d < 0 ? 'var(--danger)' : d > 0 ? '#8a5a12' : 'var(--ok)'}">${d > 0 ? '+' : ''}${d}</span>`;
+
+MOD_PAGES.wfDash = () => {
+  if(!hasOrg()) return wsEmpty();
+  const rows = toRows(), leaf = rows.filter(r => r.leaf), act = activeEmps();
+  const to = leaf.reduce((n, r) => n + r.to, 0), short = leaf.filter(r => r.gap < 0), over = leaf.filter(r => r.gap > 0);
+  const cs = costSeries(), actSum = cs.actual.reduce((n, v) => n + (v || 0), 0), budSum = cs.bud.slice(0, cs.nowM).reduce((n, v) => n + v, 0);
+  const yearEnd = actSum + cs.forecast.reduce((n, v) => n + (v || 0), 0), yearBud = cs.bud.reduce((n, v) => n + v, 0);
+  const plans = (D.linePlans || {})[planYear()] || {};
+  const planDelta = Object.entries(plans).reduce((n, [id, p]) => n + lineReq(p) - toTotal(orgById(id) || { to:{} }), 0);
+  const tops = rows.filter(r => !r.o.parentId);
+  return pageHead('인력 현황', `${curYear()}.${pad(new Date().getMonth() + 1)} 기준 · 정원(TO) 대비 현원과 인건비를 한 화면에서`, `<button onclick="goTab('rptExcel')">${ic('download')}Excel 내보내기</button><button class="primary" onclick="goTab('rptMonthly')">${ic('file')}경영진 보고서</button>`) +
+    (DEMO ? `<div class="demo-warn">${ic('alert', 15)}체험 ② 가상 제조사 데이터입니다. 인원·인건비·계획 수치는 모두 허구입니다.</div>` : '') +
+    `<div class="tiles">
+      <div class="tile"><div class="tl">${ic('user')}현원 / 정원</div><div class="tv">${act.length} / ${to}<small>명</small></div><div class="ts">충원율 ${(act.length / to * 100).toFixed(1)}% · ${EMP_TYPES.map((t, i) => t + ' ' + act.filter(e => e.type === t).length).join(' · ')}</div></div>
+      <div class="tile ${short.length ? 'alert' : ''}"><div class="tl">${ic('alert')}TO 과부족</div><div class="tv">${act.length - to}<small>명</small></div><div class="ts">부족 ${short.length}개 조직 · 초과 ${over.length}개 조직</div></div>
+      <div class="tile"><div class="tl">${ic('chart')}인건비 실적 (누계)</div><div class="tv">${won(actSum)}</div><div class="ts">예산 대비 ${(actSum / budSum * 100).toFixed(1)}% · 연말 전망 ${won(yearEnd)} (예산 ${won(yearBud)})</div></div>
+      <div class="tile"><div class="tl">${ic('cal')}${planYear()} 인력계획</div><div class="tv">${planDelta > 0 ? '+' : ''}${planDelta}<small>명</small></div><div class="ts">생산라인 ${Object.keys(plans).length}개 · 확정 ${Object.values(plans).filter(p => p.status === '확정').length} / 협의 중 ${Object.values(plans).filter(p => p.status !== '확정').length}</div></div></div>
+    <div class="card"><div class="card-h"><div><h2>부문별 정원(TO) vs 현원</h2><p>세부 조직은 정원(TO) 관리에서 · 부족 인원은 채용 요청으로 연결</p></div><a class="link" style="margin-left:auto;font-size:12px" onclick="goTab('wfTO')">정원(TO) 관리 →</a></div><div class="card-b" style="padding:12px 0 6px">
+      <table class="tbl"><thead><tr><th>부문</th><th class="num">정원</th><th class="num">현원</th><th class="num">과부족</th><th>고용 형태 (정규·계약·파견)</th><th class="num">채용 진행</th><th>충원율</th></tr></thead><tbody>
+      ${tops.map(r => { const pct = r.to ? Math.round(r.cur / r.to * 100) : 0;
+        return `<tr class="click" onclick="S.toOpen='${r.o.id}';goTab('wfTO')"><td><b>${esc(r.o.name)}</b></td><td class="num">${r.to}</td><td class="num">${r.cur}</td><td class="num">${gapBadge(r.gap)}</td>
+          <td><div class="ostack" style="max-width:260px">${r.byType.map((n, i) => `<i style="width:${r.cur ? n / r.cur * 100 : 0}%;background:${['var(--pri)','color-mix(in srgb,var(--pri) 45%,var(--panel))','var(--faint)'][i]}" title="${EMP_TYPES[i]} ${n}"></i>`).join('')}</div></td>
+          <td class="num">${r.opening}</td><td><div style="display:flex;gap:8px;align-items:center"><div class="bar" style="flex:1"><i style="width:${Math.min(100, pct)}%;background:${pct >= 100 ? 'var(--ok)' : 'var(--pri)'}"></i></div><span class="muted" style="font-size:12px">${pct}%</span></div></td></tr>`; }).join('')}
+      </tbody></table></div></div>
+    <div class="dgrid"><div class="card"><div class="card-h"><div><h2>인건비 예산 · 실적 · 전망 (${curYear()})</h2><p>막대 = 실적 · 빈 막대 = 전망 · 점선 = 예산 · 조직 단위 집계 (가산율 ${Math.round((LOAD() - 1) * 100)}% 가정)</p></div><a class="link" style="margin-left:auto;font-size:12px" onclick="goTab('wfCost')">상세 →</a></div><div class="card-b">${costChart(cs)}</div></div>
+      <div class="card"><div class="card-h"><div><h2>${planYear()} 라인별 TO 설계</h2><p>사업계획 물량 기반 · HRBP·생산팀 협의 상태</p></div><a class="link" style="margin-left:auto;font-size:12px" onclick="goTab('wfPlan')">설계 →</a></div><div class="card-b">
+        ${Object.entries(plans).map(([id, p]) => { const o = orgById(id), d = lineReq(p) - toTotal(o);
+          return `<div class="cal-row"><div style="flex:1;min-width:0"><div class="ut" style="font-weight:600">${esc(o.name)}</div><div class="us">${p.volume.toLocaleString()}대 · 대당 ${p.stdMH}h · ${badge(p.status === '확정' ? '입사' : p.status === '초안' ? '접수' : '면접').replace(/>[^<]+</, '>' + p.status + '<')}</div></div><b style="color:${d < 0 ? 'var(--ok)' : 'var(--pri)'}">${d > 0 ? '+' : ''}${d}명</b></div>`; }).join('')}</div></div></div>
+    <div class="card"><div class="card-h"><div><h2>최근 12개월 인원 추이</h2><p>월 중순 기준 재직 인원과 월별 입사·퇴직</p></div></div><div class="card-b">${hcChart(hcTrend())}</div></div>`;
+};
+
+// --- 정원(TO) 관리
+MOD_PAGES.wfTO = () => {
+  if(!hasOrg()) return wsEmpty();
+  const rows = toRows(), byId2 = Object.fromEntries(rows.map(r => [r.o.id, r]));
+  const depth = o => { let d = 0, x = o; while(x.parentId){ d++; x = orgById(x.parentId); } return d; };
+  const order = []; const walk = id => { (D.orgs || []).filter(o => o.parentId === id).forEach(o => { order.push(o); walk(o.id); }); }; walk(null);
+  const act = activeEmps();
+  const body = order.map(o => { const r = byId2[o.id], d = depth(o), leaf = r.leaf;
+    const need = Math.max(0, -r.gap - r.opening);
+    const warn = o.kind === '라인' && (+o.to.파견 || 0) > 0;
+    const cell = (t, i) => leaf ? `<td class="num"><input class="toin" type="number" min="0" value="${+o.to[t] || 0}" onchange="setTO('${o.id}','${t}',this.value)" ${t === '파견' && o.kind === '라인' ? 'title="생산라인(직접생산공정)은 원칙적으로 파견 대상 업무가 아닙니다"' : ''}></td>`
+      : `<td class="num muted">${rows.filter(x => x.leaf && orgDesc(o.id).includes(x.o.id)).reduce((n, x) => n + (+x.o.to[t] || 0), 0)}</td>`;
+    return `<tr class="${leaf ? '' : 'grp'}"><td style="padding-left:${16 + d * 18}px">${leaf ? '' : '▾ '}<b>${esc(o.name)}</b>${o.kind === '라인' ? ' <span class="badge outline">라인</span>' : ''}${warn ? lawTag('dispatchJobs') : ''}</td>
+      ${EMP_TYPES.map(cell).join('')}<td class="num"><b>${r.to}</b></td><td class="num">${r.cur}<div class="us">${r.byType.join('·')}</div></td><td class="num">${gapBadge(r.gap)}</td><td class="num">${r.opening || '-'}${r.soon ? `<div class="us">합격 ${r.soon}</div>` : ''}</td>
+      <td style="text-align:right;white-space:nowrap">${leaf && need > 0 ? `<button class="sm" onclick="recruitRequest('${o.id}',${need})">${ic('plus', 12)}채용 요청 ${need}명</button>` : leaf && r.gap < 0 ? '<span class="muted" style="font-size:12px">채용 진행으로 충원 중</span>' : ''}
+        ${leaf ? `<button class="sm" onclick="openOrgPanel('${o.id}')">인원</button>` : ''}</td></tr>`; }).join('');
+  const leaf = rows.filter(r => r.leaf), toSum = leaf.reduce((n, r) => n + r.to, 0);
+  return pageHead('정원(TO) 관리', '조직별 정원을 고용 형태별로 관리합니다 · 숫자를 바로 고치면 저장됩니다', `<button onclick="goTab('wfPlan')">${ic('cal')}라인별 TO 설계</button>`) +
+    `<div class="tiles">
+      <div class="tile"><div class="tl">${ic('client')}정원 합계</div><div class="tv">${toSum}<small>명</small></div><div class="ts">${EMP_TYPES.map(t => t + ' ' + leaf.reduce((n, r) => n + (+r.o.to[t] || 0), 0)).join(' · ')}</div></div>
+      <div class="tile ${leaf.some(r => r.gap < 0) ? 'alert' : ''}"><div class="tl">${ic('alert')}부족 인원</div><div class="tv">${leaf.reduce((n, r) => n + Math.max(0, -r.gap), 0)}<small>명</small></div><div class="ts">${leaf.filter(r => r.gap < 0).length}개 조직 · 채용 진행 ${leaf.reduce((n, r) => n + r.opening, 0)}명</div></div>
+      <div class="tile"><div class="tl">${ic('post')}채용 요청 필요</div><div class="tv">${leaf.reduce((n, r) => n + Math.max(0, -r.gap - r.opening), 0)}<small>명</small></div><div class="ts">부족 인원 − 진행 중 공고 잔여 인원</div></div>
+      <div class="tile"><div class="tl">${ic('file')}비정규 비중</div><div class="tv">${(act.filter(e => e.type !== '정규').length / act.length * 100).toFixed(1)}<small>%</small></div><div class="ts">계약 ${act.filter(e => e.type === '계약').length} · 파견 ${act.filter(e => e.type === '파견').length} (사무지원 직무만)</div></div></div>
+    <div class="card"><table class="tbl totbl"><thead><tr><th>조직</th>${EMP_TYPES.map(t => `<th class="num">정원 · ${t}</th>`).join('')}<th class="num">정원</th><th class="num">현원<div class="us" style="font-weight:400">정규·계약·파견</div></th><th class="num">과부족</th><th class="num">채용 진행</th><th></th></tr></thead><tbody>${body}</tbody></table></div>
+    <div class="muted" style="font-size:12px">생산라인의 정원은 '라인별 TO 설계'에서 확정한 필요 인원을 반영합니다. 생산라인(직접생산공정)에 파견 정원을 두면 경고가 표시됩니다 ${lawTag('dispatchJobs')}</div>`;
+};
+async function setTO(oid, t, v){ const o = orgById(oid); const n = Math.max(0, Math.round(+v || 0));
+  if(t === '파견' && o.kind === '라인' && n > 0 && !confirm('생산라인(제조업 직접생산공정)은 원칙적으로 파견 대상 업무가 아닙니다 (파견법 제5조).\n일시적 사유(출산·질병 등) 예외에 해당할 때만 두세요. 계속할까요?')){ render(); return; }
+  o.to[t] = n; await commit(); }
+async function recruitRequest(oid, n){
+  const o = orgById(oid);
+  const r = await openForm(`채용 요청 — ${o.name}`, [
+    { key:'title', label:'직무 / 공고명', req:true }, { key:'headcount', label:'모집 인원', type:'number', req:true },
+    { key:'empType', label:'고용 형태', type:'select', options:['정규','계약'] }, { key:'memo', label:'요청 사유', type:'textarea', wide:true }],
+    { title: o.kind === '라인' ? `생산직 (${o.name.split(' ')[0]})` : o.name.replace(/\s*\(.+\)/, '') + ' 담당', headcount:String(n), empType:'정규', memo:`정원 부족 ${n}명 충원 (인력운영 요청)` },
+    { head:`<div class="muted" style="font-size:12px;margin-bottom:10px">${esc(orgPath(oid))} · 저장하면 채용 모듈에 '진행' 공고가 만들어집니다</div>` });
+  if(!r) return;
+  const p = { id:uid(), clientId:o.siteId || (D.clients[0] || {}).id, orgId:oid, title:r.data.title, headcount:r.data.headcount, type:r.data.empType, empType:r.data.empType, location:(byId(D.clients, o.siteId) || {}).name || '', pay:'', status:'진행', memo:r.data.memo, createdAt:now() };
+  D.postings.push(p); await commit(); toast(`채용 공고를 만들었습니다 · ${p.title} ${p.headcount}명`); goto('postings', p.id);
+}
+function openOrgPanel(oid){ S.panel = { type:'org', id:oid }; S.docCat = ''; render(); }
+
+// --- 라인별 TO 설계
+const PLAN_STEPS = ['초안','HRBP 협의','생산팀 합의','확정'];
+MOD_PAGES.wfPlan = () => {
+  if(!hasOrg()) return wsEmpty();
+  const Y = S.planY || planYear(), plans = (D.linePlans || {})[Y] || {};
+  const lines = (D.orgs || []).filter(o => o.kind === '라인');
+  const avgCost = id => { const es = activeEmps().filter(e => e.orgId === id); return es.length ? es.reduce((n, e) => n + empMonthCost(e), 0) / es.length * 12 : 4500 * LOAD(); };
+  let sumReq = 0, sumTO = 0, sumCost = 0;
+  const cards = lines.map(o => { const p = plans[o.id]; if(!p) return `<div class="card pad"><b>${esc(o.name)}</b> <span class="muted">· ${Y} 계획 없음</span> <button class="sm" onclick="addLinePlan('${o.id}','${Y}')">${ic('plus', 12)}계획 추가</button></div>`;
+    const req = lineReq(p), to = toTotal(o), d = req - to, avail = p.days * p.hours * (1 - p.absence), mh = p.volume * p.stdMH;
+    sumReq += req; sumTO += to; sumCost += d * avgCost(o.id);
+    const si = PLAN_STEPS.indexOf(p.status), locked = p.status === '확정';
+    const inp = (k, label, step, unit, fmt) => `<label><span>${label}</span><div class="unit"><input type="number" step="${step}" value="${fmt ? fmt(p[k]) : p[k]}" ${locked ? 'disabled' : ''} onchange="setPlan('${Y}','${o.id}','${k}',this.value)"><em>${unit}</em></div></label>`;
+    return `<div class="card pad plan"><div class="dhead" style="gap:12px"><div style="min-width:0"><div class="dn" style="font-size:17px">${esc(o.name)}</div><div class="ds">${esc(p.product || '')} · ${esc((byId(D.clients, o.siteId) || {}).name || '')} · 현 정원 ${to}명</div></div>
+        <div class="acts"><div class="stepper">${PLAN_STEPS.map((s, i) => `<span class="${i < si ? 'done' : i === si ? 'cur' : ''}">${s}</span>`).join('<i></i>')}</div></div></div>
+      <div class="plan-grid"><div class="fields plan-in">
+        ${inp('volume','연간 계획 물량',10,'대')}${inp('stdMH','대당 표준공수',0.1,'M/H')}${inp('shifts','교대조',1,'조')}${inp('days','연간 가동일',1,'일')}
+        ${inp('hours','1일 근무시간',0.5,'h')}${inp('absence','여유율 (결근·연차·교육)',0.5,'%',v => +(v * 100).toFixed(1))}${inp('fixed','고정 배치 인원 (반장·검사)',1,'명')}</div>
+        <div class="plan-out"><div class="us">필요 인원</div><div class="big">${req}<small>명</small></div>
+          <div class="calc">(${p.volume.toLocaleString()}대 × ${p.stdMH}h) ÷ (${p.days}일 × ${p.hours}h × ${(100 - p.absence * 100).toFixed(1)}%)<br>= ${Math.round(mh).toLocaleString()} M/H ÷ ${Math.round(avail).toLocaleString()} h = ${(mh / avail).toFixed(1)} → ${Math.ceil(mh / avail)}명 + 고정 ${p.fixed}명</div>
+          <div class="delta" style="color:${d > 0 ? 'var(--pri)' : d < 0 ? 'var(--ok)' : 'var(--sub)'}">현 정원 대비 ${d > 0 ? '+' : ''}${d}명 · 인건비 ${d >= 0 ? '+' : ''}${won(d * avgCost(o.id))}/년</div>
+          <div class="us" style="margin-top:4px">교대 ${p.shifts}조 기준 조당 약 ${Math.ceil(req / Math.max(1, p.shifts))}명</div></div></div>
+      <div class="plan-foot"><div class="plog">${(p.log || []).slice(-3).map(l => `<span><b>${esc(l.role)}</b> ${esc(l.at)} · ${esc(l.note)}</span>`).join('')}</div>
+        <div style="display:flex;gap:6px">${si > 0 && !locked ? `<button class="sm" onclick="planStep('${Y}','${o.id}',-1)">이전 단계</button>` : ''}${!locked ? `<button class="sm primary" onclick="planStep('${Y}','${o.id}',1)">${si === 2 ? '확정' : PLAN_STEPS[si + 1] + '로 넘기기'}</button>` : `<button class="sm" onclick="applyPlanTO('${Y}','${o.id}')">정원에 반영</button><button class="sm" onclick="planStep('${Y}','${o.id}',-1)">확정 취소</button>`}</div></div></div>`; }).join('');
+  const years = Object.keys(D.linePlans || {}).sort();
+  return pageHead('라인별 TO 설계', '사업계획 물량 → 라인별 필요 인원 → HRBP·생산팀 협의 → 확정 → 정원 반영', `<div class="seg">${years.map(y => `<button class="${Y === y ? 'on' : ''}" onclick="S.planY='${y}';render()">${y}</button>`).join('')}</div>`) +
+    `<div class="tiles"><div class="tile"><div class="tl">${ic('cal')}${Y} 필요 인원 (라인 합계)</div><div class="tv">${sumReq}<small>명</small></div><div class="ts">현 정원 ${sumTO}명 대비 ${sumReq - sumTO >= 0 ? '+' : ''}${sumReq - sumTO}명</div></div>
+      <div class="tile"><div class="tl">${ic('chart')}인건비 영향</div><div class="tv">${sumCost >= 0 ? '+' : ''}${won(sumCost)}<small>/년</small></div><div class="ts">증감 인원 × 라인 평균 인건비 (가산율 포함)</div></div>
+      <div class="tile"><div class="tl">${ic('client')}협의 진행</div><div class="tv">${Object.values(plans).filter(p => p.status === '확정').length} / ${Object.keys(plans).length}<small>라인 확정</small></div><div class="ts">${PLAN_STEPS.slice(0, 3).map(s => s + ' ' + Object.values(plans).filter(p => p.status === s).length).join(' · ')}</div></div>
+      <div class="tile"><div class="tl">${ic('file')}산식</div><div class="tv" style="font-size:15px;line-height:1.5;margin-top:8px">물량 × 표준공수 ÷ 1인 가용시간 + 고정 인원</div><div class="ts">1인 가용시간 = 가동일 × 근무시간 × (1 − 여유율)</div></div></div>${cards}`;
+};
+async function setPlan(Y, id, k, v){ const p = D.linePlans[Y][id]; let n = +v; if(isNaN(n)) return render(); if(k === 'absence') n = Math.min(50, Math.max(0, n)) / 100; if(['volume','shifts','days','fixed'].includes(k)) n = Math.max(0, Math.round(n)); p[k] = n; await commit(); }
+async function planStep(Y, id, dir){
+  const p = D.linePlans[Y][id], si = PLAN_STEPS.indexOf(p.status), ni = Math.min(3, Math.max(0, si + dir));
+  const role = ['인력운영','HRBP','생산팀','인력운영'][ni];
+  const r = await openForm(`${orgById(id).name} · ${PLAN_STEPS[ni]}`, [{ key:'note', label:'협의 내용 · 메모', type:'textarea', wide:true }], { note: dir < 0 ? '재검토 필요' : ['초안 작성','물량·공수 기준 HRBP 검토','라인 편성·교대 기준 생산팀 합의','경영진 보고 후 확정'][ni] });
+  if(!r) return; p.status = PLAN_STEPS[ni]; (p.log ??= []).push({ at: ymd(new Date()), role, note: r.data.note }); await commit();
+}
+async function applyPlanTO(Y, id){ const o = orgById(id), req = lineReq(D.linePlans[Y][id]); const keep = (+o.to.계약 || 0);
+  if(!confirm(`${o.name} 정원을 ${toTotal(o)}명 → ${req}명으로 바꿉니다 (계약 ${keep}명 유지, 정규 ${req - keep}명). 계속할까요?`)) return;
+  o.to.정규 = Math.max(0, req - keep); (D.linePlans[Y][id].log ??= []).push({ at: ymd(new Date()), role:'인력운영', note:`정원 반영 ${req}명` }); await commit(); toast('정원에 반영했습니다'); }
+async function addLinePlan(id, Y){ (D.linePlans[Y] ??= {})[id] = { product:'', volume:1000, stdMH:10, shifts:1, days:245, hours:8, absence:0.08, fixed:1, status:'초안', log:[{ at: ymd(new Date()), role:'인력운영', note:'계획 추가' }] }; await commit(); }
+
+// --- 인건비 예산·실적
+MOD_PAGES.wfCost = () => {
+  if(!hasOrg()) return wsEmpty();
+  const Y = curYear(), cs = costSeries(Y), tops = (D.orgs || []).filter(o => !o.parentId);
+  const rowsC = tops.map(o => { const ids = orgDesc(o.id), c = costSeries(Y, ids); const a = c.actual.reduce((n, v) => n + (v || 0), 0), f = c.forecast.reduce((n, v) => n + (v || 0), 0), b = c.bud.reduce((n, v) => n + v, 0), bt = c.bud.slice(0, c.nowM).reduce((n, v) => n + v, 0);
+    const hc = activeEmps().filter(e => ids.includes(e.orgId)).length; return { o, a, f, b, bt, hc, per: hc ? (a / c.nowM * 12) / hc : 0 }; });
+  const A = rowsC.reduce((n, r) => n + r.a, 0), F = rowsC.reduce((n, r) => n + r.f, 0), B = rowsC.reduce((n, r) => n + r.b, 0), BT = rowsC.reduce((n, r) => n + r.bt, 0);
+  return pageHead('인건비 예산 · 실적 · 전망', `${Y}년 · 조직 단위 집계 (개인 급여는 표시하지 않음)`, `<button onclick="editLoad()">${ic('edit')}가산율 ${Math.round((LOAD() - 1) * 100)}%</button>`) +
+    (DEMO ? `<div class="demo-warn">${ic('alert', 15)}체험 ② 인건비는 가상 데이터로 화면·흐름만 시연합니다.</div>` : '') +
+    `<div class="tiles"><div class="tile"><div class="tl">${ic('chart')}실적 누계 (1~${cs.nowM}월)</div><div class="tv">${won(A)}</div><div class="ts">같은 기간 예산 ${won(BT)} · ${(A / BT * 100).toFixed(1)}%</div></div>
+      <div class="tile"><div class="tl">${ic('cal')}연말 전망</div><div class="tv">${won(A + F)}</div><div class="ts">실적 + 남은 달 전망 (현원 + 합격자 입사 반영)</div></div>
+      <div class="tile ${A + F > B ? 'alert' : ''}"><div class="tl">${ic('alert')}연간 예산 대비</div><div class="tv">${((A + F) / B * 100).toFixed(1)}<small>%</small></div><div class="ts">예산 ${won(B)} · 차이 ${A + F - B >= 0 ? '+' : ''}${won(A + F - B)}</div></div>
+      <div class="tile"><div class="tl">${ic('user')}1인당 인건비 (연환산)</div><div class="tv">${won(A / cs.nowM * 12 / activeEmps().length)}</div><div class="ts">실적 누계 연환산 ÷ 현원</div></div></div>
+    <div class="card"><div class="card-h"><div><h2>월별 추이</h2><p>막대 = 실적 · 빈 막대 = 전망 · 점선 = 예산</p></div></div><div class="card-b">${costChart(cs, 210)}</div></div>
+    <div class="card"><div class="card-h"><div><h2>부문별 실적 · 전망</h2><p>예산 = 정원 × 평균 인건비 × (1 + 가산율) · 실적 = 월 중순 재직자 기준 · 전망 = 현원 + 합격자 입사</p></div></div><div class="card-b" style="padding:12px 0 6px">
+      <table class="tbl"><thead><tr><th>부문</th><th class="num">현원</th><th class="num">연간 예산</th><th class="num">실적 누계</th><th class="num">기간 예산 대비</th><th class="num">연말 전망</th><th class="num">예산 대비</th><th class="num">1인당 (연환산)</th></tr></thead><tbody>
+      ${rowsC.map(r => `<tr><td><b>${esc(r.o.name)}</b></td><td class="num">${r.hc}</td><td class="num">${won(r.b)}</td><td class="num">${won(r.a)}</td><td class="num">${rateCell(Math.round(r.a / r.bt * 100), r.a <= r.bt)}</td><td class="num">${won(r.a + r.f)}</td><td class="num">${rateCell(Math.round((r.a + r.f) / r.b * 100), r.a + r.f <= r.b)}</td><td class="num">${won(r.per)}</td></tr>`).join('')}
+      </tbody><tfoot><tr><td>합계</td><td class="num">${activeEmps().length}</td><td class="num">${won(B)}</td><td class="num">${won(A)}</td><td class="num">${(A / BT * 100).toFixed(1)}%</td><td class="num">${won(A + F)}</td><td class="num">${((A + F) / B * 100).toFixed(1)}%</td><td class="num">${won(A / cs.nowM * 12 / activeEmps().length)}</td></tr></tfoot></table></div></div>`;
+};
+async function editLoad(){ const r = await openForm('인건비 가산율', [{ key:'rate', label:'4대보험 사업주 부담·복리후생 등 가산율 (%)', type:'number', req:true }], { rate:String(Math.round((LOAD() - 1) * 100)) });
+  if(!r) return; D.costAssump = { ...(D.costAssump || {}), loadRate: Math.max(0, +r.data.rate) / 100 }; await commit(); }
+
+// --- 채용 모듈 ↔ 임직원 연결 (제조사 워크스페이스)
+function syncEmployee(a){
+  if(!isCo() || !hasOrg() || !a) return;
+  const p = byId(D.postings, a.postingId) || {}, ap = byId(D.applicants, a.applicantId) || {};
+  let e = a.employeeId && (D.employees || []).find(x => x.id === a.employeeId);
+  if(a.hiredAt && !e){
+    e = { id:uid(), applicantId:a.applicantId, name:ap.name, birth:ap.birth, orgId:p.orgId || (D.orgs.find(isLeaf) || {}).id, type:p.empType || '정규', grade:'사원', gradeSince:a.hiredAt, hiredAt:a.hiredAt, leftAt:'', leftReason:'', annual:(p.empType === '계약' ? 3600 : 3900), evals:{} };
+    if(e.type === '계약') e.contractEnd = minusDay(addMonths(e.hiredAt, 12));
+    D.employees.push(e); a.employeeId = e.id; D.moves.push({ id:uid(), empId:e.id, kind:'입사', date:a.hiredAt, to:e.orgId, note:'채용 모듈에서 입사' });
+    toast(`${ap.name} → 임직원 명부에 등록 (${orgPath(e.orgId)})`);
+  }
+  if(e){ e.hiredAt = a.hiredAt || e.hiredAt; if(a.leftAt && !e.leftAt){ e.leftAt = a.leftAt; e.leftReason = a.leftReason || '자발적 이직'; D.moves.push({ id:uid(), empId:e.id, kind:'퇴직', date:a.leftAt, from:e.orgId, note:e.leftReason }); } if(!a.leftAt) e.leftAt = ''; }
+}
+function orgPanel(o){
+  const r = toRows().find(x => x.o.id === o.id), es = activeEmps().filter(e => e.orgId === o.id).sort((a, b) => GRADES.indexOf(b.grade) - GRADES.indexOf(a.grade));
+  return panelTop('조직', `S.panel=null;goTab('wfTO')`) + detailHead({ avatar: ic('client', 22), title: esc(o.name), badges: `<span class="badge outline">${esc(o.kind)}</span>${gapBadge(r.gap)}`, sub: esc(orgPath(o.id)) + ' · 정원 ' + r.to + ' · 현원 ' + r.cur }) +
+    `<div class="block-t" style="margin-top:20px">구성원 ${es.length}명</div><table class="tbl boxed"><thead><tr><th>이름</th><th>직급</th><th>고용 형태</th><th>입사일</th><th>근속</th></tr></thead><tbody>
+    ${es.map(e => `<tr class="click" onclick="openEmpPanel('${e.id}')"><td><div class="who">${ini(empName(e))}<b>${esc(empName(e))}</b></div></td><td>${esc(e.grade)}</td><td>${badge(e.type === '정규' ? '입사' : e.type === '계약' ? '면접' : '접수').replace(/>[^<]+</, '>' + e.type + '<')}</td><td class="muted">${esc(e.hiredAt)}</td><td>${esc(tenureCore({ hiredAt:e.hiredAt }).replace('재직 ', ''))}</td></tr>`).join('')}</tbody></table>`;
+}
+
+// 임직원 패널 (3단계에서 확장)
+function openEmpPanel(id){ S.panel = { type:'emp', id }; render(); }
+if(typeof empPanel === 'undefined') window.empPanel = e => panelTop('임직원', 'closePanel()') + detailHead({ avatar: esc(empName(e).charAt(0)), title: esc(empName(e)), sub: esc(orgPath(e.orgId)) + ' · ' + esc(e.grade) + ' · ' + esc(e.type) });
 
 // 아직 구현 전 화면 (단계별로 교체)
 ['wfDash','wfTO','wfPlan','wfCost','opsPeople','opsMoves','opsPromo','opsReorg','opsFixed','rptMonthly','rptExcel','rptPeople'].forEach(t => {
