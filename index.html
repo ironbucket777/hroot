@@ -2296,6 +2296,10 @@ const CMDS = () => [
   ['공고 목록', 'post', () => goTab('postings')], ['지원자 목록', 'user', () => goTab('applicants')], ['고객사 목록', 'client', () => goTab('clients')],
   ...(typeof analytics === 'function' ? [['실적 분석', 'dash', () => goTab('analytics')]] : []),
   ['전체 지원 현황 내보내기', 'download', () => exportCsv()],
+  ['인력 현황 (인력운영)', 'dash', () => goTab('wfDash')], ['정원(TO) 관리', 'client', () => goTab('wfTO')], ['라인별 TO 설계', 'cal', () => goTab('wfPlan')], ['인건비 예산·실적', 'chart', () => goTab('wfCost')],
+  ['임직원 명부', 'user', () => goTab('opsPeople')], ['인사발령 등록', 'import', () => editMove()], ['정기승진', 'chart', () => goTab('opsPromo')], ['조직개편 시뮬레이션', 'client', () => goTab('opsReorg')], ['기간제·파견 기간', 'file', () => goTab('opsFixed')],
+  ['월간 인력운영 보고서', 'file', () => goTab('rptMonthly')], ['Excel 내보내기 (.xlsx)', 'download', () => goTab('rptExcel')], ['이직·근속 분석', 'chart', () => goTab('rptPeople')],
+  ...(DEMO ? [['체험 ① 파견 운영으로 전환', 'import', () => startDemo('agency')], ['체험 ② 제조사로 전환', 'import', () => startDemo('company')]] : []),
   ...THEMES.map(([k, l]) => [`테마: ${l}`, 'edit', () => setTheme(k)])
 ];
 let cmdItems = [], cmdSel = 0;
@@ -2335,7 +2339,9 @@ function drawCmd(q){
   const sr = [
     ...D.applicants.filter(a => match(q, [a.name, a.phone, a.certs]) || P.applicants.includes(a)).slice(0, 5).map(a => ({ icon:'user', title:a.name, sub:`지원자 · ${a.phone || ''}`, run:() => openPanel('applicant', a.id) })),
     ...D.postings.filter(p => match(q, [p.title, clientName(p.clientId)]) || P.postings.includes(p)).slice(0, 4).map(p => ({ icon:'post', title:p.title, sub:`공고 · ${clientName(p.clientId)} · ${p.status}`, run:() => goto('postings', p.id) })),
-    ...D.clients.filter(c => match(q, [c.name, c.site]) || P.clients.includes(c)).slice(0, 3).map(c => ({ icon:'client', title:c.name, sub:'고객사', run:() => openPanel('client', c.id) }))
+    ...D.clients.filter(c => match(q, [c.name, c.site]) || P.clients.includes(c)).slice(0, 3).map(c => ({ icon:'client', title:c.name, sub: isCo() ? '사업장' : '고객사', run:() => openPanel('client', c.id) })),
+    ...(D.employees || []).filter(e => !e.leftAt && match(q, [empName(e)])).slice(0, 5).map(e => ({ icon:'user', title:empName(e), sub:`임직원 · ${e.grade} · ${orgPath(e.orgId).split(' › ').pop()}`, run:() => { goTab('opsPeople'); openEmpPanel(e.id); } })),
+    ...(D.orgs || []).filter(o => match(q, [o.name])).slice(0, 3).map(o => ({ icon:'client', title:o.name, sub:'조직 · ' + orgPath(o.id), run:() => { goTab('wfTO'); if(isLeaf(o)) openOrgPanel(o.id); } }))
   ];
   if(sr.length) groups.push(['검색 결과', sr]);
   const score = t => q.split(/\s+/).filter(w => w.length >= 2 && t.includes(w)).length + (t.includes(q) ? 5 : 0);
@@ -2545,7 +2551,7 @@ function renderShell(){
   const m = MODULES.find(x => x.k === S.mod);
   $('#sideNav').innerHTML = `<div class="side-head">${m.label}<small>${m.en}${isCo() && D.company ? ' · ' + esc(D.company.name) : ''}</small></div>` +
     m.items(true).map(it => it.length === 1 ? `<div class="sec">${it[0]}</div>`
-      : `<button class="nv ${S.tab === it[0] ? 'on' : ''}" onclick="goTab('${it[0]}')">${ic(it[2])}<span>${it[1]}</span>${it[3] ? `<em>${it[3]}</em>` : ''}</button>`).join('');
+      : `<button class="nv ${S.tab === it[0] ? 'on' : ''}" data-tab="${it[0]}" onclick="goTab('${it[0]}')">${ic(it[2])}<span>${it[1]}</span>${it[3] ? `<em>${it[3]}</em>` : ''}</button>`).join('');
   $('#wsName').textContent = isCo() ? '인력운영 HRMS' : '파견 인력 운영';
   const acts = {
     recruit: [['공고', 'editPosting()'], ['지원자', "editApplicant().then(id => id && goto('applicants', id))"], [isCo() ? '사업장' : '고객사', "editClient().then(id => id && goto('clients', id))"], ['이력서 일괄 등록', 'bulkImport()'], ['인사대장 가져오기', 'ledgerImport()']],
@@ -3044,7 +3050,7 @@ MOD_PAGES.opsPromo = () => {
       <div class="tile"><div class="tl">${ic('chart')}승진 TO</div><div class="tv">${Object.values(P.rules).reduce((n, r) => n + (+r.to || 0), 0)}<small>명</small></div><div class="ts">직급별 정원 범위 · 최소 평가 ${P.minEval} 이상 2년</div></div>
       <div class="tile ${near.length ? 'alert' : ''}"><div class="tl">${ic('alert')}심사 필요 (경계)</div><div class="tv">${near.length}<small>명</small></div><div class="ts">2년 중 1년만 기준 충족 · 부서장 의견 필요</div></div>
       <div class="tile"><div class="tl">${ic('cal')}인건비 영향</div><div class="tv">+${won(cost)}<small>/년</small></div><div class="ts">승진 선택 ${chosen.length}명 × 직급 인상분 × (1 + 가산율)</div></div></div>
-    <div class="promo-wrap"><div class="card"><div class="card-h"><div><h2>직급별 대상자 · TO</h2><p>행을 누르면 오른쪽 목록이 해당 직급만 보입니다</p></div></div><div class="card-b" style="padding:12px 0 6px">
+    <div class="promo-wrap"><div class="card"><div class="card-h"><div><h2>직급별 대상자 · TO</h2><p>행을 누르면 아래 심사 목록이 해당 직급만 보입니다</p></div></div><div class="card-b" style="padding:12px 0 6px">
       <table class="tbl"><thead><tr><th>승진 경로</th><th class="num">체류연한</th><th class="num">대상</th><th class="num">기준 통과</th><th class="num">TO</th><th class="num">선택</th><th>경쟁률</th></tr></thead><tbody>${paths}</tbody></table></div></div>
       <div class="card"><div class="card-h"><div><h2>대상자 심사 ${fil ? '· ' + fil : ''}</h2><p>평가(${evalYears().join('·')}) · 현 직급 체류 · 종합 점수 순</p></div></div><div class="card-b" style="padding:8px 0 6px;max-height:620px;overflow:auto">
       <table class="tbl"><thead><tr><th>이름</th><th>조직</th><th>직급</th><th class="num">체류</th><th>평가</th><th>판정</th><th></th></tr></thead><tbody>
