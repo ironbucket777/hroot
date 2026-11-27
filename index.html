@@ -3281,9 +3281,9 @@ function buildXlsx(){
   return { blob: zipStore(files), counts: { emp: rawE.length - 1, to: rawT.length - 1, cost: rawC.length - 1 } };
 }
 async function downloadXlsx(){
-  const { blob } = buildXlsx(), name = `인력운영_${ymd(new Date()).replace(/-/g, '')}.xlsx`;
-  if('showSaveFilePicker' in window){ try{ const fh = await showSaveFilePicker({ suggestedName:name, types:[{ description:'Excel', accept:{ 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx'] } }] }); const w = await fh.createWritable(); await w.write(blob); await w.close(); toast('Excel 파일을 저장했습니다'); return; }catch(e){ if(e.name === 'AbortError') return; } }
+  const { blob } = buildXlsx(), name = `HROOT_workforce_${ymd(new Date()).replace(/-/g, '')}.xlsx`; // 한글 파일명은 브라우저에 따라 'download'로 바뀌어 확장자가 사라짐
   const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 3000);
+  toast(`${name} 내려받기를 시작했습니다`);
 }
 MOD_PAGES.rptExcel = () => {
   if(!hasOrg()) return wsEmpty();
