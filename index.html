@@ -490,6 +490,18 @@ dialog.cmdk{width:min(680px,94vw);margin-top:12vh;padding:0;overflow:hidden;back
 .stepper span.done{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
 .stepper span.cur{background:var(--pri);color:var(--on-pri)}
 .stepper i{width:10px;height:1px;background:var(--line)}
+
+/* 인사운영 */
+.mvline{display:flex;flex-direction:column;gap:2px;border-left:2px solid var(--line);margin-left:6px;padding-left:12px}
+.mv{display:flex;gap:8px;align-items:center;font-size:13px;padding:5px 0;position:relative}
+.mv::before{content:'';position:absolute;left:-17px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--panel);border:2px solid var(--pri)}
+.mv b{font-weight:600;font-variant-numeric:tabular-nums;color:var(--sub);font-size:12px}
+.ev-g{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:5px;font-size:11px;font-weight:800;margin-right:3px;background:var(--soft2);color:var(--sub)}
+.ev-g.g-S{background:color-mix(in srgb,var(--ok) 22%,transparent);color:var(--ok)}.ev-g.g-A{background:color-mix(in srgb,var(--ok) 12%,transparent);color:var(--ok)}
+.ev-g.g-C{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}
+.seg.sm2 button{padding:3px 9px;font-size:12px}
+.promo-wrap .tbl td,.promo-wrap .tbl th{white-space:nowrap}
+.promo-wrap .card-b{max-height:none !important}
 </style>
 </head>
 <body>
@@ -2672,6 +2684,7 @@ function demoCompany(){
     costBudget[curYear()][o.id] = Array.from({ length:12 }, (_, m) => Math.round(toTotal(o) * avg / 12 * 1.12 * (1 + m * 0.002)));
   });
   return { ...base, workspace:'company', company:{ name:'한결기계 (가상)' }, orgs, employees, moves, linePlans, costBudget, costAssump:{ loadRate:0.12 },
+    reorg:{ date:(T.getFullYear() + 1) + '-01-01', changes:[{ id:'rc1', type:'new', name:'자동화파트', parentId:'o2', to:'4' }, { id:'rc2', type:'move', from:'o24', to:'new:rc1', n:'3' }, { id:'rc3', type:'to', org:'o24', to:'42' }] },
     promo:{ date: (T.getFullYear() + 1) + '-01-01', rules:{ 사원:{ years:3, to:10 }, 주임:{ years:3, to:8 }, 대리:{ years:4, to:5 }, 과장:{ years:4, to:3 }, 차장:{ years:5, to:1 } }, minEval:'B', decisions:{} } };
 }
 
@@ -2883,6 +2896,252 @@ function orgPanel(o){
 // 임직원 패널 (3단계에서 확장)
 function openEmpPanel(id){ S.panel = { type:'emp', id }; render(); }
 if(typeof empPanel === 'undefined') window.empPanel = e => panelTop('임직원', 'closePanel()') + detailHead({ avatar: esc(empName(e).charAt(0)), title: esc(empName(e)), sub: esc(orgPath(e.orgId)) + ' · ' + esc(e.grade) + ' · ' + esc(e.type) });
+
+// ===== 인사운영 · HR Operations =====
+LAW.fixed2y = ['기간제법 제4조','기간제근로자는 2년을 초과해 사용할 수 없고, 초과하면 기간의 정함이 없는 근로자로 봄'];
+const typeBadge = t => `<span class="badge ${t === '정규' ? 'b-입사' : t === '계약' ? 'b-면접' : 'b-접수'}">${esc(t)}</span>`;
+const EVAL_RANK = { S:4, A:3, B:2, C:1 };
+const yearsBetween = (a, b) => monthsBetween(a, b) / 12;
+const evalYears = () => { const y = new Date().getFullYear(); return [String(y - 2), String(y - 1)]; };
+const evalStr = e => evalYears().map(y => (e.evals || {})[y] || '-').join(' · ');
+
+// --- 임직원 명부
+MOD_PAGES.opsPeople = () => {
+  if(!hasOrg()) return wsEmpty();
+  const F = S.ep ??= { q:'', org:'', type:'', st:'재직' };
+  const leafs = (D.orgs || []).filter(isLeaf);
+  return pageHead('임직원 명부', `재직 ${activeEmps().length}명 · 정규·계약·파견을 한 명부에서`, `<button onclick="editEmployee()">${ic('plus')}임직원 등록</button><button class="primary" onclick="editMove()">${ic('import')}인사발령</button>`) +
+    `<div class="card"><div class="toolbar"><div class="search">${ic('search')}<input placeholder="이름·조직·직급 검색" value="${esc(F.q)}" oninput="S.ep.q=this.value;refreshEmp()"></div>
+      <select class="sel" onchange="S.ep.org=this.value;refreshEmp()"><option value="">전체 조직</option>${(D.orgs || []).filter(o => !o.parentId).map(t => `<option value="${t.id}" ${F.org === t.id ? 'selected' : ''}>${esc(t.name)}</option>${orgDesc(t.id).slice(1).map(i => { const o = orgById(i); return `<option value="${o.id}" ${F.org === o.id ? 'selected' : ''}>　${esc(o.name)}</option>`; }).join('')}`).join('')}</select>
+      <span class="sp"></span><div class="seg">${['', ...EMP_TYPES].map(t => `<button class="${F.type === t ? 'on' : ''}" onclick="S.ep.type='${t}';render()">${t || '전체'}</button>`).join('')}</div>
+      <div class="seg">${['재직','퇴직'].map(t => `<button class="${F.st === t ? 'on' : ''}" onclick="S.ep.st='${t}';render()">${t}</button>`).join('')}</div></div>
+    <table class="tbl"><thead><tr><th>이름</th><th>조직</th><th>직급</th><th>고용 형태</th><th>입사일</th><th>근속</th><th>평가 (${evalYears().join('·')})</th><th>${F.st === '퇴직' ? '퇴직일 · 사유' : '비고'}</th></tr></thead><tbody id="emprows">${empRows()}</tbody></table></div>`;
+};
+function empRows(){
+  const F = S.ep, ids = F.org ? orgDesc(F.org) : null, today = ymd(new Date());
+  const list = (D.employees || []).filter(e => (F.st === '재직' ? (!e.leftAt || e.leftAt > today) : (e.leftAt && e.leftAt <= today)) && (!ids || ids.includes(e.orgId)) && (!F.type || e.type === F.type)
+    && match(F.q, [empName(e), orgPath(e.orgId), e.grade])).sort((a, b) => (F.st === '퇴직' ? b.leftAt.localeCompare(a.leftAt) : 0) || GRADES.indexOf(b.grade) - GRADES.indexOf(a.grade) || a.hiredAt.localeCompare(b.hiredAt));
+  if(!list.length) return '<tr><td colspan="8" class="empty">해당하는 임직원이 없습니다</td></tr>';
+  return list.slice(0, 800).map(e => { const fx = e.type !== '정규' && !e.leftAt ? minusDay(addMonths(e.dispatchStart || e.hiredAt, 24)) : '';
+    return `<tr class="click ${S.panel?.id === e.id ? 'on' : ''}" onclick="openEmpPanel('${e.id}')"><td><div class="who">${ini(empName(e))}<b>${esc(empName(e))}</b></div></td><td><span class="muted" style="font-size:12px">${esc(orgPath(e.orgId).split(' › ').slice(-2).join(' › '))}</span></td>
+      <td>${esc(e.grade)}</td><td>${typeBadge(e.type)}</td><td class="muted">${esc(e.hiredAt)}</td><td>${esc(tenureCore({ hiredAt:e.hiredAt, leftAt:e.leftAt }).replace(/^(재직|근속) /, ''))}</td><td class="muted">${esc(evalStr(e))}</td>
+      <td>${e.leftAt ? `<span class="muted">${esc(e.leftAt)} · ${esc(e.leftReason || '')}</span>` : fx ? `2년 도래 ${esc(fx)}${ddBadge(fx, 90, 30)}` : e.applicantId ? '<span class="muted" style="font-size:12px">채용 모듈 입사</span>' : ''}</td></tr>`; }).join('');
+}
+function refreshEmp(){ const t = $('#emprows'); if(t) t.innerHTML = empRows(); }
+window.empPanel = e => {
+  const mv = (D.moves || []).filter(m => m.empId === e.id).sort((a, b) => b.date.localeCompare(a.date));
+  const fx = e.type !== '정규' ? minusDay(addMonths(e.dispatchStart || e.hiredAt, 24)) : '';
+  const head = detailHead({ avatar: esc(empName(e).charAt(0)), title: esc(empName(e)), badges: typeBadge(e.type) + `<span class="badge outline">${esc(e.grade)}</span>` + (e.leftAt ? badge('퇴사') : ''),
+    sub: esc(orgPath(e.orgId)), actions: e.leftAt ? '' : `<button class="sm" onclick="editMove('${e.id}')">${ic('import', 14)}발령</button><button class="sm primary" onclick="editEmployee('${e.id}')">${ic('edit', 14)}수정</button>` });
+  const lab = { 입사:'b-입사', 승진:'b-합격', 전보:'b-접수', 퇴직:'b-퇴사', 전환:'b-서류검토', 갱신:'b-면접', 직급변경:'b-합격' };
+  return panelTop('임직원', `S.panel=null;goTab('opsPeople')`) + head +
+    infoGrid([['입사일', e.hiredAt], ['근속', tenureCore({ hiredAt:e.hiredAt, leftAt:e.leftAt }).replace(/^(재직|근속) /, '')], ['현 직급 체류', e.grade === '사원' && !e.gradeSince ? '' : yearsBetween(e.gradeSince || e.hiredAt, e.leftAt || ymd(new Date())).toFixed(1) + '년'], ['평가', evalStr(e)]]) +
+    (fx && !e.leftAt ? `<div class="memo plain" style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${e.type === '계약' ? '기간제' : '파견'} 2년 도래 <b>${esc(fx)}</b>${ddBadge(fx, 90, 30)}${lawTag(e.type === '계약' ? 'fixed2y' : 'dispatch2y')}<span class="sp"></span>${e.type === '계약' ? `<button class="sm" onclick="convertRegular('${e.id}')">정규직 전환</button>` : ''}</div>` : '') +
+    (e.applicantId ? `<div class="memo plain" style="margin-top:10px">채용 이력 연결됨 · <a class="link" onclick="openPanel('applicant','${e.applicantId}')">지원·채용 기록 보기</a> (사람 한 명 = 기록 하나)</div>` : '') +
+    `<div class="block-t">발령 이력 ${mv.length}건</div><div class="mvline">${mv.map(m => `<div class="mv"><span class="badge ${lab[m.kind] || 'b-접수'}">${esc(m.kind)}</span><b>${esc(m.date)}</b><span>${m.kind === '승진' || m.kind === '직급변경' ? esc((m.fromGrade || '') + ' → ' + (m.toGrade || '')) : m.kind === '전보' ? esc(orgPath(m.from).split(' › ').pop() + ' → ' + orgPath(m.to).split(' › ').pop()) : m.kind === '퇴직' ? esc(m.note || '') : esc(orgPath(m.to || e.orgId).split(' › ').pop())}${m.note && m.kind !== '퇴직' ? ' · ' + esc(m.note) : ''}</span></div>`).join('')}</div>
+    <div class="muted" style="font-size:12px;margin-top:12px">개인 급여는 화면에 표시하지 않습니다. 인건비는 조직 단위로만 집계합니다.</div>`;
+};
+async function editEmployee(id){
+  const e = id ? (D.employees || []).find(x => x.id === id) : null;
+  const r = await openForm(e ? '임직원 수정' : '임직원 등록', [
+    { key:'name', label:'이름', req:true }, { key:'orgId', label:'조직', type:'select', options:(D.orgs || []).filter(isLeaf).map(o => [o.id, orgPath(o.id)]) },
+    { key:'grade', label:'직급', type:'select', options:GRADES }, { key:'type', label:'고용 형태', type:'select', options:EMP_TYPES },
+    { key:'hiredAt', label:'입사일', type:'date', req:true }, { key:'birth', label:'생년월일', type:'date' }],
+    e ? { ...e, name: empName(e) } : { hiredAt: ymd(new Date()), grade:'사원', type:'정규' });
+  if(!r) return;
+  if(r.data.type === '파견' && orgById(r.data.orgId)?.kind === '라인' && !confirm('생산라인(직접생산공정)은 원칙적으로 파견 대상 업무가 아닙니다 (파견법 제5조). 계속할까요?')) return;
+  if(e) Object.assign(e, r.data); else { const n = { id:uid(), ...r.data, gradeSince:r.data.hiredAt, leftAt:'', leftReason:'', annual: r.data.type === '파견' ? 4100 : r.data.type === '계약' ? 3600 : 3900, evals:{} };
+    if(n.type === '계약') n.contractEnd = minusDay(addMonths(n.hiredAt, 12)); if(n.type === '파견') n.dispatchStart = n.hiredAt;
+    D.employees.push(n); D.moves.push({ id:uid(), empId:n.id, kind:'입사', date:n.hiredAt, to:n.orgId }); id = n.id; }
+  await commit(); openEmpPanel(id);
+}
+
+// --- 인사발령
+const MOVE_KINDS = ['전보','승진','직급변경','퇴직'];
+async function editMove(empId){
+  const act = activeEmps().sort((a, b) => empName(a).localeCompare(empName(b), 'ko'));
+  const e0 = empId && (D.employees || []).find(x => x.id === empId);
+  const r = await openForm('인사발령 등록', [
+    { key:'empId', label:'대상자', type:'select', options: act.map(e => [e.id, `${empName(e)} · ${e.grade} · ${orgPath(e.orgId).split(' › ').pop()}`]) },
+    { key:'kind', label:'발령 구분', type:'select', options:MOVE_KINDS }, { key:'date', label:'발령일', type:'date', req:true },
+    { key:'to', label:'발령 조직 (전보)', type:'select', options:[['', '변경 없음'], ...(D.orgs || []).filter(isLeaf).map(o => [o.id, orgPath(o.id)])] },
+    { key:'toGrade', label:'발령 직급 (승진·직급변경)', type:'select', options:[['', '변경 없음'], ...GRADES.map(g => [g, g])] },
+    { key:'note', label:'사유 (퇴직 사유 포함)', wide:true }], { empId: e0 ? e0.id : '', kind:'전보', date: ymd(new Date()) });
+  if(!r) return; const e = (D.employees || []).find(x => x.id === r.data.empId); if(!e) return;
+  applyMove(e, r.data); await commit(); toast(`${empName(e)} ${r.data.kind} 발령 등록`); if(S.panel?.type === 'emp') openEmpPanel(e.id);
+}
+function applyMove(e, d){
+  const m = { id:uid(), empId:e.id, kind:d.kind, date:d.date, note:d.note || '' };
+  if(d.kind === '전보' && d.to && d.to !== e.orgId){ m.from = e.orgId; m.to = d.to; e.orgId = d.to; }
+  if((d.kind === '승진' || d.kind === '직급변경') && d.toGrade){ m.fromGrade = e.grade; m.toGrade = d.toGrade; e.grade = d.toGrade; e.gradeSince = d.date; }
+  if(d.kind === '퇴직'){ m.from = e.orgId; e.leftAt = d.date; e.leftReason = d.note || '자발적 이직'; }
+  if(d.kind === '전환'){ m.note = d.note || '기간제 → 정규직 전환'; }
+  D.moves.push(m); return m;
+}
+MOD_PAGES.opsMoves = () => {
+  if(!hasOrg()) return wsEmpty();
+  const F = S.mvF ??= { kind:'', range:'90' }, today = ymd(new Date());
+  const from = F.range === 'all' ? '0000' : addDaysTo(today, -(+F.range));
+  const list = (D.moves || []).filter(m => (!F.kind || m.kind === F.kind) && m.date >= from).sort((a, b) => b.date.localeCompare(a.date));
+  const cnt = k => (D.moves || []).filter(m => m.kind === k && m.date >= addDaysTo(today, -365) && m.date <= today).length;
+  const future = (D.moves || []).filter(m => m.date > today).length;
+  return pageHead('인사발령', '입사·전보·승진·퇴직 이력이 임직원 기록에 자동으로 쌓입니다', `<button class="primary" onclick="editMove()">${ic('import')}발령 등록</button>`) +
+    `<div class="tiles">${[['입사','user'],['승진','chart'],['전보','client'],['퇴직','alert']].map(([k, i]) => `<div class="tile"><div class="tl">${ic(i)}최근 1년 ${k}</div><div class="tv">${cnt(k)}<small>건</small></div><div class="ts">${k === '퇴직' ? `퇴직률 ${(cnt('퇴직') / Math.max(1, activeEmps().length) * 100).toFixed(1)}% (재직 대비)` : k === '승진' && future ? `예정 발령 ${future}건 포함 안 됨` : ''}</div></div>`).join('')}</div>
+    <div class="card"><div class="toolbar"><div class="seg">${['', '입사', '승진', '전보', '퇴직', '전환'].map(k => `<button class="${F.kind === k ? 'on' : ''}" onclick="S.mvF.kind='${k}';render()">${k || '전체'}</button>`).join('')}</div><span class="sp"></span>
+      <div class="seg">${[['30','30일'],['90','90일'],['365','1년'],['all','전체']].map(([k, l]) => `<button class="${F.range === k ? 'on' : ''}" onclick="S.mvF.range='${k}';render()">${l}</button>`).join('')}</div></div>
+    <table class="tbl"><thead><tr><th>발령일</th><th>구분</th><th>대상자</th><th>내용</th><th>사유 · 비고</th></tr></thead><tbody>
+    ${list.slice(0, 300).map(m => { const e = (D.employees || []).find(x => x.id === m.empId) || {};
+      return `<tr class="click" onclick="openEmpPanel('${m.empId}')"><td>${esc(m.date)}${m.date > today ? ' <span class="badge b-면접">예정</span>' : ''}</td><td>${badge(m.kind === '퇴직' ? '퇴사' : m.kind === '입사' ? '입사' : m.kind === '승진' ? '합격' : '접수').replace(/>[^<]+</, '>' + esc(m.kind) + '<')}</td><td><div class="who">${ini(empName(e))}<b>${esc(empName(e))}</b></div></td>
+        <td>${m.kind === '승진' || m.kind === '직급변경' ? esc((m.fromGrade || '') + ' → ' + (m.toGrade || '')) : m.kind === '전보' ? esc(orgPath(m.from).split(' › ').pop() + ' → ' + orgPath(m.to).split(' › ').pop()) : esc(orgPath(m.to || m.from || e.orgId).split(' › ').slice(-2).join(' › '))}</td><td class="muted">${esc(m.note || '')}</td></tr>`; }).join('') || '<tr><td colspan="5" class="empty">발령 내역이 없습니다</td></tr>'}</tbody></table></div>`;
+};
+
+// --- 정기승진
+const NEXT = g => GRADES[GRADES.indexOf(g) + 1];
+const SALSTEP = { 사원:500, 주임:600, 대리:900, 과장:1000, 차장:1200 };
+function promoCands(){
+  const P = D.promo, at = P.date, [y1, y2] = evalYears().reverse(), min = EVAL_RANK[P.minEval || 'B'];
+  return activeEmps(at).filter(e => e.type === '정규' && e.grade !== '부장' && P.rules[e.grade]).map(e => {
+    const yrs = yearsBetween(e.gradeSince || e.hiredAt, at), need = P.rules[e.grade].years, ev = [(e.evals || {})[y2], (e.evals || {})[y1]];
+    const evOk = ev.every(v => v && EVAL_RANK[v] >= min), evNear = ev.filter(v => v && EVAL_RANK[v] >= min).length === 1;
+    const score = ev.reduce((n, v) => n + (EVAL_RANK[v] || 0), 0) + Math.min(2, yrs - need) * 0.3;
+    return { e, yrs, need, ev, eligible: yrs >= need, evOk, evNear, score, dec: (P.decisions || {})[e.id] || '' };
+  }).filter(c => c.eligible).sort((a, b) => b.score - a.score);
+}
+MOD_PAGES.opsPromo = () => {
+  if(!hasOrg()) return wsEmpty();
+  const P = D.promo ??= { date: (new Date().getFullYear() + 1) + '-01-01', rules:{ 사원:{ years:3, to:5 }, 주임:{ years:3, to:4 }, 대리:{ years:4, to:3 }, 과장:{ years:4, to:2 }, 차장:{ years:5, to:1 } }, minEval:'B', decisions:{} };
+  const cs = promoCands(), pass = cs.filter(c => c.evOk), near = cs.filter(c => !c.evOk && c.evNear);
+  const chosen = cs.filter(c => c.dec === '승진'), cost = chosen.reduce((n, c) => n + (SALSTEP[c.e.grade] || 600) * LOAD(), 0);
+  const fil = S.prF ??= '';
+  const show = cs.filter(c => !fil || c.e.grade === fil);
+  const paths = GRADES.slice(0, 5).map(g => { const all = cs.filter(c => c.e.grade === g), ok = all.filter(c => c.evOk), sel = all.filter(c => c.dec === '승진'), to = P.rules[g]?.to || 0;
+    return `<tr class="click ${fil === g ? 'on' : ''}" onclick="S.prF=S.prF==='${g}'?'':'${g}';render()"><td><b>${g} → ${NEXT(g)}</b></td><td class="num">${P.rules[g]?.years}년</td><td class="num">${all.length}</td><td class="num">${ok.length}</td><td class="num">${to}</td>
+      <td class="num">${sel.length > to ? `<span class="ratec" style="color:var(--danger);background:color-mix(in srgb,var(--danger) 12%,transparent)">${sel.length} (TO 초과)</span>` : sel.length}</td>
+      <td><div style="display:flex;gap:8px;align-items:center"><div class="bar" style="flex:1"><i style="width:${ok.length ? Math.min(100, Math.round(to / ok.length * 100)) : 0}%"></i></div><span class="muted" style="font-size:12px">${to ? (ok.length / to).toFixed(1) : '-'} : 1</span></div></td></tr>`; }).join('');
+  const done = !!P.done;
+  return pageHead(`${P.date.slice(0, 4)} 정기승진`, `대상자 산정 → 심사 → 확정 → 인사발령 일괄 생성 · 기준일 ${P.date}${done ? ' · 확정 완료 (' + P.done + ')' : ''}`,
+      done ? '' : `<button onclick="editPromoRules()">${ic('edit')}승진 기준</button><button onclick="autoPromo()">${ic('chart')}TO 내 자동 추천</button><button class="primary" onclick="confirmPromo()">${ic('import')}확정 · 발령 생성 (${chosen.length}명)</button>`) +
+    `<div class="tiles"><div class="tile"><div class="tl">${ic('user')}승진 대상자</div><div class="tv">${cs.length}<small>명</small></div><div class="ts">체류연한 충족 · 평가 기준 통과 ${pass.length}명</div></div>
+      <div class="tile"><div class="tl">${ic('chart')}승진 TO</div><div class="tv">${Object.values(P.rules).reduce((n, r) => n + (+r.to || 0), 0)}<small>명</small></div><div class="ts">직급별 정원 범위 · 최소 평가 ${P.minEval} 이상 2년</div></div>
+      <div class="tile ${near.length ? 'alert' : ''}"><div class="tl">${ic('alert')}심사 필요 (경계)</div><div class="tv">${near.length}<small>명</small></div><div class="ts">2년 중 1년만 기준 충족 · 부서장 의견 필요</div></div>
+      <div class="tile"><div class="tl">${ic('cal')}인건비 영향</div><div class="tv">+${won(cost)}<small>/년</small></div><div class="ts">승진 선택 ${chosen.length}명 × 직급 인상분 × (1 + 가산율)</div></div></div>
+    <div class="promo-wrap"><div class="card"><div class="card-h"><div><h2>직급별 대상자 · TO</h2><p>행을 누르면 오른쪽 목록이 해당 직급만 보입니다</p></div></div><div class="card-b" style="padding:12px 0 6px">
+      <table class="tbl"><thead><tr><th>승진 경로</th><th class="num">체류연한</th><th class="num">대상</th><th class="num">기준 통과</th><th class="num">TO</th><th class="num">선택</th><th>경쟁률</th></tr></thead><tbody>${paths}</tbody></table></div></div>
+      <div class="card"><div class="card-h"><div><h2>대상자 심사 ${fil ? '· ' + fil : ''}</h2><p>평가(${evalYears().join('·')}) · 현 직급 체류 · 종합 점수 순</p></div></div><div class="card-b" style="padding:8px 0 6px;max-height:620px;overflow:auto">
+      <table class="tbl"><thead><tr><th>이름</th><th>조직</th><th>직급</th><th class="num">체류</th><th>평가</th><th>판정</th><th></th></tr></thead><tbody>
+      ${show.map(c => `<tr><td><a class="link" onclick="openEmpPanel('${c.e.id}')">${esc(empName(c.e))}</a></td><td class="muted" style="font-size:12px">${esc(orgPath(c.e.orgId).split(' › ').pop())}</td><td>${esc(c.e.grade)} → ${NEXT(c.e.grade)}</td><td class="num">${c.yrs.toFixed(1)}년</td>
+        <td>${c.ev.map(v => `<span class="ev-g g-${v || 'x'}">${v || '-'}</span>`).join('')}</td><td>${c.evOk ? '<span class="badge b-합격">기준 통과</span>' : c.evNear ? '<span class="badge b-면접">경계</span>' : '<span class="badge b-중도이탈">미달</span>'}</td>
+        <td style="white-space:nowrap">${done ? esc(c.dec || '-') : `<div class="seg sm2">${['승진','보류'].map(k => `<button class="${c.dec === k ? 'on' : ''}" onclick="setPromo('${c.e.id}','${c.dec === k ? '' : k}')">${k}</button>`).join('')}</div>`}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">대상자가 없습니다</td></tr>'}</tbody></table></div></div></div>`;
+};
+async function setPromo(id, v){ (D.promo.decisions ??= {})[id] = v; await commit(); }
+async function autoPromo(){
+  const cs = promoCands(); const dec = {};
+  GRADES.slice(0, 5).forEach(g => cs.filter(c => c.e.grade === g && c.evOk).slice(0, D.promo.rules[g]?.to || 0).forEach(c => dec[c.e.id] = '승진'));
+  cs.forEach(c => { if(!dec[c.e.id]) dec[c.e.id] = c.evOk || c.evNear ? '보류' : ''; });
+  D.promo.decisions = dec; await commit(); toast('직급별 TO 안에서 평가·체류 순으로 추천했습니다');
+}
+async function editPromoRules(){
+  const P = D.promo, f = [{ key:'date', label:'승진 기준일', type:'date', req:true }, { key:'minEval', label:'최소 평가 등급 (2년)', type:'select', options:['S','A','B','C'] }];
+  GRADES.slice(0, 5).forEach(g => f.push({ key:'y_' + g, label:`${g}→${NEXT(g)} 체류연한(년)`, type:'number' }, { key:'t_' + g, label:`${g}→${NEXT(g)} TO`, type:'number' }));
+  const v = { date:P.date, minEval:P.minEval }; GRADES.slice(0, 5).forEach(g => { v['y_' + g] = String(P.rules[g]?.years ?? 3); v['t_' + g] = String(P.rules[g]?.to ?? 0); });
+  const r = await openForm('정기승진 기준', f, v); if(!r) return;
+  P.date = r.data.date; P.minEval = r.data.minEval; GRADES.slice(0, 5).forEach(g => P.rules[g] = { years: Math.max(0, +r.data['y_' + g] || 0), to: Math.max(0, +r.data['t_' + g] || 0) }); await commit();
+}
+async function confirmPromo(){
+  const cs = promoCands().filter(c => c.dec === '승진'); if(!cs.length){ alert('승진으로 선택한 대상자가 없습니다.'); return; }
+  const over = GRADES.slice(0, 5).filter(g => cs.filter(c => c.e.grade === g).length > (D.promo.rules[g]?.to || 0));
+  if(over.length && !confirm(`${over.join(', ')} 직급의 선택 인원이 TO를 넘습니다. 그래도 확정할까요?`)) return;
+  if(!confirm(`${cs.length}명을 ${D.promo.date}자 승진 발령합니다. 확정 후에는 되돌릴 수 없습니다.`)) return;
+  cs.forEach(c => { applyMove(c.e, { kind:'승진', date:D.promo.date, toGrade:NEXT(c.e.grade), note:'정기승진' }); c.e.annual += SALSTEP[GRADES[GRADES.indexOf(c.e.grade) - 1]] || 600; });
+  D.promo.done = ymd(new Date()); await commit(); toast(`${cs.length}명 승진 발령 생성`); goTab('opsMoves');
+}
+
+// --- 조직개편 시뮬레이션
+MOD_PAGES.opsReorg = () => {
+  if(!hasOrg()) return wsEmpty();
+  const R = D.reorg ??= { date: (new Date().getFullYear() + 1) + '-01-01', changes:[] };
+  const sim = simulateReorg(R), today = ymd(new Date());
+  const rowsB = sim.rows.filter(r => r.changed);
+  const desc = c => c.type === 'new' ? `신설: ${c.name} (${orgPath(c.parentId)} 아래) · 정원 ${c.to}명` : c.type === 'merge' ? `통합: ${orgById(c.from)?.name} → ${orgById(c.into)?.name}` : c.type === 'move' ? `인원 이동: ${orgById(c.from)?.name} → ${c.to.startsWith('new:') ? (R.changes.find(x => x.id === c.to.slice(4)) || {}).name : orgById(c.to)?.name} · ${c.n}명` : `정원 조정: ${orgById(c.org)?.name} ${c.to}명`;
+  return pageHead('조직개편 시뮬레이션', `변경안을 쌓아 전·후 정원·인원·인건비 영향을 확인하고, 확정하면 ${R.date}자 전보 발령이 일괄 생성됩니다`,
+      `<button onclick="addReorg('new')">${ic('plus')}조직 신설</button><button onclick="addReorg('move')">${ic('import')}인원 이동</button><button onclick="addReorg('merge')">${ic('client')}조직 통합</button><button onclick="addReorg('to')">${ic('edit')}정원 조정</button>`) +
+    `<div class="tiles"><div class="tile"><div class="tl">${ic('client')}변경안</div><div class="tv">${R.changes.length}<small>건</small></div><div class="ts">시행일 ${R.date} · <a class="link" onclick="editReorgDate()">변경</a></div></div>
+      <div class="tile"><div class="tl">${ic('import')}발령 대상</div><div class="tv">${sim.moved}<small>명</small></div><div class="ts">확정 시 전보 발령 자동 생성</div></div>
+      <div class="tile"><div class="tl">${ic('user')}정원 변화</div><div class="tv">${sim.toDelta >= 0 ? '+' : ''}${sim.toDelta}<small>명</small></div><div class="ts">전사 정원 ${sim.toBefore} → ${sim.toBefore + sim.toDelta}</div></div>
+      <div class="tile"><div class="tl">${ic('chart')}인건비 영향</div><div class="tv">${sim.cost >= 0 ? '+' : ''}${won(sim.cost)}<small>/년</small></div><div class="ts">정원 순증 × 전사 평균 인건비 (충원 시)</div></div></div>
+    <div class="dgrid"><div class="card"><div class="card-h"><div><h2>영향받는 조직 (전 → 후)</h2><p>정원·현원 변화 · 개편 후 과부족</p></div></div><div class="card-b" style="padding:12px 0 6px">
+      ${rowsB.length ? `<table class="tbl"><thead><tr><th>조직</th><th class="num">정원</th><th class="num">현원</th><th class="num">개편 후 과부족</th></tr></thead><tbody>${rowsB.map(r => `<tr><td><b>${esc(r.name)}</b>${r.isNew ? ' <span class="badge b-합격">신설</span>' : r.removed ? ' <span class="badge b-퇴사">통합 소멸</span>' : ''}</td>
+        <td class="num">${r.toB} → <b>${r.toA}</b></td><td class="num">${r.curB} → <b>${r.curA}</b></td><td class="num">${r.removed ? '-' : gapBadge(r.curA - r.toA)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">변경안을 추가하면 영향이 계산됩니다</div>'}</div></div>
+      <div class="card"><div class="card-h"><div><h2>변경안</h2><p>순서대로 적용됩니다</p></div></div><div class="card-b">
+        ${R.changes.map((c, i) => `<div class="cal-row"><span class="cnt">${i + 1}</span><div style="flex:1;min-width:0;font-size:13.5px">${esc(desc(c))}</div><button class="sm danger" onclick="delReorg(${i})">삭제</button></div>`).join('') || '<div class="muted">아직 변경안이 없습니다</div>'}
+        ${R.changes.length ? `<div style="display:flex;gap:8px;margin-top:14px"><button class="primary" onclick="confirmReorg()">${ic('import')}확정 · 발령 ${sim.moved}건 생성</button><button onclick="if(confirm('변경안을 모두 지울까요?')){D.reorg.changes=[];commit()}">모두 지우기</button></div>` : ''}</div></div></div>`;
+};
+function simulateReorg(R){
+  const leafs = (D.orgs || []).filter(isLeaf), act = activeEmps();
+  const st = {}; leafs.forEach(o => st[o.id] = { id:o.id, name:o.name, toB:toTotal(o), toA:toTotal(o), curB: act.filter(e => e.orgId === o.id).length, curA: act.filter(e => e.orgId === o.id).length, changed:false });
+  let moved = 0;
+  R.changes.forEach(c => {
+    if(c.type === 'new'){ st['new:' + c.id] = { id:'new:' + c.id, name:c.name, toB:0, toA:+c.to || 0, curB:0, curA:0, changed:true, isNew:true }; }
+    if(c.type === 'to' && st[c.org]){ st[c.org].toA = +c.to || 0; st[c.org].changed = true; }
+    if(c.type === 'move' && st[c.from] && st[c.to]){ const n = Math.min(+c.n || 0, st[c.from].curA); st[c.from].curA -= n; st[c.to].curA += n; moved += n; st[c.from].changed = st[c.to].changed = true; }
+    if(c.type === 'merge' && st[c.from] && st[c.into]){ const f = st[c.from]; st[c.into].curA += f.curA; st[c.into].toA += f.toA; moved += f.curA; f.curA = 0; f.toA = 0; f.removed = true; f.changed = st[c.into].changed = true; }
+  });
+  const rows = Object.values(st), toBefore = rows.reduce((n, r) => n + r.toB, 0), toDelta = rows.reduce((n, r) => n + r.toA - r.toB, 0);
+  const avg = act.reduce((n, e) => n + empMonthCost(e), 0) / Math.max(1, act.length) * 12;
+  return { rows, moved, toBefore, toDelta, cost: toDelta * avg };
+}
+async function addReorg(type){
+  const leafs = (D.orgs || []).filter(isLeaf).map(o => [o.id, orgPath(o.id)]), news = D.reorg.changes.filter(c => c.type === 'new').map(c => ['new:' + c.id, c.name + ' (신설안)']);
+  const F = { new:[{ key:'name', label:'신설 조직 이름', req:true }, { key:'parentId', label:'상위 조직', type:'select', options:(D.orgs || []).filter(o => !isLeaf(o)).map(o => [o.id, orgPath(o.id)]) }, { key:'to', label:'정원', type:'number', req:true }],
+    move:[{ key:'from', label:'보내는 조직', type:'select', options:leafs }, { key:'to', label:'받는 조직', type:'select', options:[...news, ...leafs] }, { key:'n', label:'인원 (직급 낮은 순으로 선정)', type:'number', req:true }],
+    merge:[{ key:'from', label:'통합되어 없어지는 조직', type:'select', options:leafs }, { key:'into', label:'흡수하는 조직', type:'select', options:leafs }],
+    to:[{ key:'org', label:'조직', type:'select', options:leafs }, { key:'to', label:'개편 후 정원 (합계)', type:'number', req:true }] }[type];
+  const r = await openForm({ new:'조직 신설', move:'인원 이동', merge:'조직 통합', to:'정원 조정' }[type], F, {}); if(!r) return;
+  if(r.data.from && r.data.from === (r.data.to || r.data.into)){ alert('같은 조직입니다.'); return; }
+  D.reorg.changes.push({ id:uid(), type, ...r.data }); await commit();
+}
+async function delReorg(i){ D.reorg.changes.splice(i, 1); await commit(); }
+async function editReorgDate(){ const r = await openForm('조직개편 시행일', [{ key:'date', label:'시행일', type:'date', req:true }], { date:D.reorg.date }); if(r){ D.reorg.date = r.data.date; await commit(); } }
+async function confirmReorg(){
+  const R = D.reorg, sim = simulateReorg(R);
+  if(!confirm(`변경안 ${R.changes.length}건을 확정합니다. ${R.date}자 전보 발령 ${sim.moved}건이 생성되고 조직·정원이 바뀝니다. 되돌릴 수 없습니다.`)) return;
+  const idMap = {};
+  R.changes.forEach(c => {
+    if(c.type === 'new'){ const o = { id:uid(), name:c.name, parentId:c.parentId, kind:'팀', siteId:(orgById(c.parentId) || {}).siteId || '', to:{ 정규:+c.to || 0, 계약:0, 파견:0 } }; D.orgs.push(o); idMap['new:' + c.id] = o.id; }
+    if(c.type === 'to'){ const o = orgById(c.org); if(o){ const d = (+c.to || 0) - toTotal(o); o.to.정규 = Math.max(0, (+o.to.정규 || 0) + d); } }
+    if(c.type === 'move'){ const to = idMap[c.to] || c.to; activeEmps().filter(e => e.orgId === c.from).sort((a, b) => GRADES.indexOf(a.grade) - GRADES.indexOf(b.grade)).slice(0, +c.n || 0).forEach(e => applyMove(e, { kind:'전보', date:R.date, to, note:'조직개편' })); }
+    if(c.type === 'merge'){ const f = orgById(c.from), into = orgById(c.into); if(!f || !into) return; activeEmps().filter(e => e.orgId === f.id).forEach(e => applyMove(e, { kind:'전보', date:R.date, to:into.id, note:'조직 통합' }));
+      EMP_TYPES.forEach(t => into.to[t] = (+into.to[t] || 0) + (+f.to[t] || 0)); D.orgs = D.orgs.filter(o => o.id !== f.id); }
+  });
+  (D.reorgLog ??= []).push({ at: ymd(new Date()), date:R.date, n:R.changes.length, moved:sim.moved }); D.reorg = { date:R.date, changes:[] };
+  await commit(); toast(`조직개편 확정 · 발령 ${sim.moved}건 생성`);
+}
+
+// --- 기간제·파견 기간
+MOD_PAGES.opsFixed = () => {
+  if(!hasOrg()) return wsEmpty();
+  const list = fixedDue();
+  return pageHead('기간제·파견 기간', `계약직(기간제)과 파견 인원의 2년 사용기간 도래를 관리합니다 ${lawTags('fixed2y', 'dispatch2y')}`, '') +
+    `<div class="tiles"><div class="tile"><div class="tl">${ic('file')}계약직</div><div class="tv">${list.filter(x => x.e.type === '계약').length}<small>명</small></div><div class="ts">기간제 · 2년 초과 시 무기계약 간주</div></div>
+      <div class="tile"><div class="tl">${ic('user')}파견</div><div class="tv">${list.filter(x => x.e.type === '파견').length}<small>명</small></div><div class="ts">사무지원 직무 · 파견 2년 상한</div></div>
+      <div class="tile ${list.some(x => x.days <= 30) ? 'alert' : ''}"><div class="tl">${ic('alert')}30일 내 도래</div><div class="tv">${list.filter(x => x.days <= 30).length}<small>명</small></div><div class="ts">전환·종료 결정 필요</div></div>
+      <div class="tile"><div class="tl">${ic('cal')}90일 내 도래</div><div class="tv">${list.filter(x => x.days <= 90).length}<small>명</small></div><div class="ts">다음 분기 인력계획 반영</div></div></div>
+    <div class="card"><table class="tbl"><thead><tr><th>이름</th><th>조직</th><th>구분</th><th>시작일</th><th>계약 종료</th><th>2년 도래</th><th></th></tr></thead><tbody>
+    ${list.map(({ e, lim, days }) => `<tr><td><div class="who">${ini(empName(e))}<a class="link" onclick="openEmpPanel('${e.id}')">${esc(empName(e))}</a></div></td><td class="muted" style="font-size:12px">${esc(orgPath(e.orgId).split(' › ').slice(-2).join(' › '))}${e.job ? ' · ' + esc(e.job) : ''}</td><td>${typeBadge(e.type)}</td>
+      <td class="muted">${esc(e.dispatchStart || e.hiredAt)}</td><td>${esc(e.contractEnd || '-')}</td><td>${esc(lim)}${ddBadge(lim, 90, 30)}</td>
+      <td style="text-align:right;white-space:nowrap">${e.type === '계약' ? `<button class="sm" onclick="renewFixed('${e.id}')">계약 갱신</button> <button class="sm primary" onclick="convertRegular('${e.id}')">정규직 전환</button>` : ''} <button class="sm danger" onclick="endFixed('${e.id}')">${e.type === '파견' ? '파견 종료' : '계약 종료'}</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">계약직·파견 인원이 없습니다</td></tr>'}</tbody></table></div>`;
+};
+async function renewFixed(id){ const e = D.employees.find(x => x.id === id), lim = minusDay(addMonths(e.hiredAt, 24));
+  let end = minusDay(addMonths(plusDay(e.contractEnd || e.hiredAt), 12)); if(end > lim) end = lim;
+  const r = await openForm('계약 갱신', [{ key:'end', label:'새 계약 종료일', type:'date', req:true }], { end }, { head:`<div class="muted" style="font-size:12px;margin-bottom:10px">2년 도래일 ${esc(lim)}을 넘기면 기간의 정함이 없는 근로자로 봅니다 ${lawTag('fixed2y')}</div>` });
+  if(!r) return; if(r.data.end > lim && !confirm('2년 도래일을 넘깁니다. 무기계약 전환 효과가 생깁니다. 계속할까요?')) return;
+  e.contractEnd = r.data.end; D.moves.push({ id:uid(), empId:e.id, kind:'갱신', date: ymd(new Date()), note:'계약 종료일 ' + r.data.end }); await commit(); }
+async function convertRegular(id){ const e = D.employees.find(x => x.id === id);
+  const r = await openForm('정규직 전환', [{ key:'date', label:'전환일', type:'date', req:true }], { date: ymd(new Date()) }); if(!r) return;
+  e.type = '정규'; e.contractEnd = ''; e.annual = Math.max(e.annual, 3900); applyMove(e, { kind:'전환', date:r.data.date, note:'기간제 → 정규직 전환' }); await commit(); toast(`${empName(e)} 정규직 전환`); }
+async function endFixed(id){ const e = D.employees.find(x => x.id === id);
+  const r = await openForm(e.type === '파견' ? '파견 종료' : '계약 종료', [{ key:'date', label:'종료일', type:'date', req:true }, { key:'note', label:'사유' }], { date: e.contractEnd || ymd(new Date()), note: e.type === '파견' ? '파견기간 만료' : '계약만료' }); if(!r) return;
+  applyMove(e, { kind:'퇴직', date:r.data.date, note:r.data.note }); await commit(); }
 
 // 아직 구현 전 화면 (단계별로 교체)
 ['wfDash','wfTO','wfPlan','wfCost','opsPeople','opsMoves','opsPromo','opsReorg','opsFixed','rptMonthly','rptExcel','rptPeople'].forEach(t => {
