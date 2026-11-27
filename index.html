@@ -530,6 +530,7 @@ dialog.cmdk{width:min(680px,94vw);margin-top:12vh;padding:0;overflow:hidden;back
 .ec{display:inline-block;min-width:44px;padding:2px 6px;border-radius:5px;font-size:12px;font-weight:600;text-align:center}.ec.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}.ec.mid{background:color-mix(in srgb,#d9a521 22%,transparent);color:#9a6d0c}.ec.low{background:color-mix(in srgb,var(--danger) 16%,transparent);color:var(--danger)}
 .em{font-size:11.5px;font-weight:600;white-space:nowrap}.em.ok{color:var(--ok);font-size:14px}.em.over{color:#fff;background:var(--danger);padding:1px 6px;border-radius:5px}.em.soon{color:var(--danger)}.em.todo{color:var(--sub);font-weight:500}
 .scope{margin:6px auto 0;max-width:560px;font-size:12px;color:var(--sub);text-align:left}.scope summary{cursor:pointer;text-align:center;font-weight:600}.scope table{width:100%;border-collapse:collapse;margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:8px}.scope th,.scope td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}.scope th{font-weight:600;text-align:left}.scope td:last-child,.scope th:last-child{white-space:nowrap}
+.ecn{display:block;font-size:10.5px;color:var(--sub);margin-top:2px}.ec-div td{background:var(--chip)}.ec.flash{animation:ecf 1.2s ease 3}@keyframes ecf{50%{box-shadow:0 0 0 3px var(--pri);}}
 </style>
 </head>
 <body>
@@ -3488,7 +3489,9 @@ MOD_PAGES.opsEdu = () => {
   const overP = people.filter(e => EDU.some(c => eduState(e, c, Y)?.s === 'over')), soonP = people.filter(e => EDU.some(c => eduState(e, c, Y)?.s === 'soon'));
   const pct = (a, b) => b ? Math.round(a / b * 100) : 100;
   const leafs = (D.orgs || []).filter(isLeaf).filter(o => people.some(e => e.orgId === o.id));
-  const cell = (a, b) => { if(!b) return '<td class="num muted">-</td>'; const p = pct(a, b); return `<td class="num"><span class="ec ${p >= 100 ? 'ok' : p >= 90 ? 'mid' : 'low'}" title="${a} / ${b}">${p}%</span></td>`; };
+  const fl = S.edFlash && Date.now() - S.edFlash.t < 4000 ? S.edFlash : null;
+  const cell = (a, b, key) => { if(!b) return '<td class="num muted">-</td>'; const p = Math.floor(a / b * 1000) / 10, txt = p >= 100 ? '100%' : p.toFixed(1) + '%';
+    return `<td class="num"><span class="ec ${p >= 100 ? 'ok' : p >= 90 ? 'mid' : 'low'} ${fl && fl.keys.includes(key) ? 'flash' : ''}">${txt}</span><small class="ecn">${a}/${b}</small></td>`; };
   return pageHead('법정의무교육', `${Y}년 · 법령별 대상자를 자동으로 가리고 이수 여부·기한을 관리합니다`,
       `<div class="seg">${[String(+curYear() - 1), curYear()].map(y => `<button class="${Y === y ? 'on' : ''}" onclick="S.edY='${y}';render()">${y}</button>`).join('')}</div><button class="primary" onclick="bulkEdu()">${ic('check')}이수 일괄 등록</button>`) +
     `<div class="tiles"><div class="tile"><div class="tl">${ic('check')}전체 이수율</div><div class="tv">${pct(dn, req)}<small>%</small></div><div class="ts">${dn.toLocaleString()} / ${req.toLocaleString()} 과정·인원</div></div>
@@ -3501,10 +3504,12 @@ MOD_PAGES.opsEdu = () => {
       <td class="muted" style="font-size:12px">${esc(c.cycle)} · ${c.k.startsWith('safetyH') ? '사무 6h / 현장 12h' : c.hours({}) + 'h'}</td><td class="muted">${c.newOnly ? '입사 후 1주' : Y + '.' + c.due.replace('-', '.')}</td><td class="num" style="white-space:nowrap">${done} / ${req}</td>
       <td><div style="display:flex;gap:8px;align-items:center"><div class="bar" style="flex:1"><i style="width:${pct(done, req)}%;background:${done >= req ? 'var(--ok)' : 'var(--pri)'}"></i></div><span class="muted" style="font-size:12px">${req ? pct(done, req) + '%' : '-'}</span></div></td>
       <td class="num">${over ? `<b style="color:var(--danger)">${over}</b>` : '<span class="muted">0</span>'}</td><td style="text-align:right">${req > done ? `<button class="sm" onclick="bulkEdu('${c.k}')">일괄 등록</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
-    <div class="card"><div class="card-h"><div><h2>조직별 이수율</h2><p>셀 = 과정별 이수율 · 초록 100% · 노랑 90% 이상 · 빨강 90% 미만</p></div></div><div style="overflow-x:auto">
+    <div class="card"><div class="card-h"><div><h2>조직별 이수율</h2><p>부문 합계 → 하위 조직 · 셀 = 이수율과 이수/대상 인원 · 초록 100% · 노랑 90% 이상 · 빨강 90% 미만 · 방금 바뀐 칸은 깜빡입니다</p></div></div><div style="overflow-x:auto">
     <table class="tbl"><thead><tr><th>조직</th>${EDU.map(c => `<th class="num">${esc(c.short)}</th>`).join('')}<th class="num">인원</th></tr></thead><tbody>
-    ${leafs.map(o => { const ps = people.filter(e => e.orgId === o.id), st = eduStats(Y, ps);
-      return `<tr><td><span style="font-size:12.5px">${esc(orgPath(o.id).split(' › ').slice(-2).join(' › '))}</span></td>${st.map(s => cell(s.done, s.req)).join('')}<td class="num muted">${ps.filter(e => !e.leftAt || e.leftAt > ymd(new Date())).length}</td></tr>`; }).join('')}</tbody></table></div></div>
+    ${(D.orgs || []).filter(o => !o.parentId).map(dv => { const ids = orgDesc(dv.id), ls = leafs.filter(o => ids.includes(o.id)); if(!ls.length) return '';
+      const row = (o, ps, isDiv) => { const st = eduStats(Y, ps);
+        return `<tr class="${isDiv ? 'ec-div' : ''}"><td>${isDiv ? `<b>${esc(o.name)}</b>` : `<span style="font-size:12.5px;padding-left:14px">${esc(orgPath(o.id).split(' › ').slice(1).join(' › '))}</span>`}</td>${st.map(x => cell(x.done, x.req, o.id + '|' + x.c.k)).join('')}<td class="num muted">${ps.filter(e => !e.leftAt || e.leftAt > ymd(new Date())).length}</td></tr>`; };
+      return row(dv, people.filter(e => ids.includes(e.orgId)), true) + ls.map(o => row(o, people.filter(e => e.orgId === o.id), false)).join(''); }).join('')}</tbody></table></div></div>
     <div class="card"><div class="toolbar"><b style="font-size:14px">대상자별 이수 현황</b><span class="sp"></span>
       <select class="sel" onchange="S.edF.org=this.value;render()"><option value="">전체 부문</option>${(D.orgs || []).filter(o => !o.parentId).map(t => `<option value="${t.id}" ${F.org === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>
       <select class="sel" onchange="S.edF.c=this.value;render()"><option value="">전체 과정</option>${EDU.map(c => `<option value="${c.k}" ${F.c === c.k ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
@@ -3529,10 +3534,18 @@ async function markEdu(id, Y){
   const r = await openForm(`이수 처리 · ${empName(e)}`, [{ key:'c', label:'과정', type:'select', options:[['*', `미이수 전체 (${miss.length}개)`], ...miss.map(c => [c.k, c.name])] },
     { key:'date', label:'이수일', type:'date', req:true }, { key:'method', label:'방식', type:'select', options:['집합','온라인','현장(TBM 포함)'] }], { c:'*', date: ymd(new Date()), method:'온라인' });
   if(!r) return;
-  (r.data.c === '*' ? miss : miss.filter(c => c.k === r.data.c)).forEach(c => setEdu(Y, c, e, r.data.date, r.data.method));
-  await commit(); toast(`${empName(e)} 이수 처리`);
+  const cs = r.data.c === '*' ? miss : miss.filter(c => c.k === r.data.c), before = eduDone(Y, e.orgId, cs);
+  cs.forEach(c => setEdu(Y, c, e, r.data.date, r.data.method));
+  await commit(); toast(`${empName(e)} 이수 처리 · ${orgPath(e.orgId).split(' › ').pop()} ${eduRateMsg(Y, e.orgId, cs, before)}`);
 }
-function setEdu(Y, c, e, date, method){ ((((D.edu ??= {})[Y] ??= {})[c.k] ??= {}))[e.id] = { date, hours: c.hours(e), method }; }
+function setEdu(Y, c, e, date, method){ ((((D.edu ??= {})[Y] ??= {})[c.k] ??= {}))[e.id] = { date, hours: c.hours(e), method };
+  if(!S.edFlash || Date.now() - S.edFlash.t > 1500) S.edFlash = { t: Date.now(), keys: [] };
+  const dv = divOf(e.orgId); S.edFlash.keys.push(e.orgId + '|' + c.k); if(dv) S.edFlash.keys.push(dv.id + '|' + c.k); S.edFlash.t = Date.now(); }
+// 이수 처리 전후 조직 이수율 안내
+function eduRateMsg(Y, orgId, cs, before){ const ps = activeEduPeople(Y).filter(e => e.orgId === orgId);
+  return cs.map(c => { const st = ps.map(e => eduState(e, c, Y)).filter(Boolean), dn = st.filter(x => x.s === 'done').length; const b = before[c.k];
+    return st.length ? `${c.short} ${b}→${dn}/${st.length}` : ''; }).filter(Boolean).join(' · '); }
+function eduDone(Y, orgId, cs){ const ps = activeEduPeople(Y).filter(e => e.orgId === orgId); return Object.fromEntries(cs.map(c => [c.k, ps.map(e => eduState(e, c, Y)).filter(x => x && x.s === 'done').length])); }
 async function bulkEdu(k){
   const Y = S.edY || curYear();
   const r = await openForm('이수 일괄 등록', [{ key:'c', label:'과정', type:'select', req:true, options:EDU.map(c => [c.k, c.name]) },
