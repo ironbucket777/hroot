@@ -17,21 +17,21 @@ if(location.protocol !== 'file:'){ const m = document.createElement('link'); m.r
   --bg:#f3f1ee;--panel:#ffffff;--soft:#f9f8f6;--soft2:#f2efeb;--chip:#ebe7e2;--line:#e4dfd9;--line-2:#eeebe7;
   --text:#2a2725;--sub:#78716b;--faint:#aaa39c;
   --pri:#b0603f;--pri-h:#984f32;--pri-bg:#f6e9e2;--pri-line:#e8cbbd;
-  --on-pri:#fff;--danger:#b4433d;--memo:#fbf6ea;--memo-line:#efe3c7;--shadow:0 12px 32px rgba(46,42,39,.12);
+  --on-pri:#fff;--ok:#4f7d5c;--danger:#b4433d;--memo:#fbf6ea;--memo-line:#efe3c7;--shadow:0 12px 32px rgba(46,42,39,.12);
 }
 [data-theme="sage"]{
   --side:#2c3530;--side-2:#37423b;--side-3:#414d45;--side-t:#aeb8b0;--side-line:#3b463f;
   --bg:#f5f3ed;--panel:#fffdf9;--soft:#f9f7f2;--soft2:#f2efe8;--chip:#ebe8e0;--line:#e5e1d7;--line-2:#eeebe4;
   --text:#2a2d2a;--sub:#74776f;--faint:#a5a89f;
   --pri:#587a62;--pri-h:#476650;--pri-bg:#e7eee7;--pri-line:#c9d8cb;
-  --on-pri:#fff;--danger:#b4533f;--memo:#fbf6e9;--memo-line:#eee3c6;--shadow:0 12px 32px rgba(40,44,38,.12);
+  --on-pri:#fff;--ok:#3e7a58;--danger:#b4533f;--memo:#fbf6e9;--memo-line:#eee3c6;--shadow:0 12px 32px rgba(40,44,38,.12);
 }
 [data-theme="dark"]{
   --side:#121417;--side-2:#1c2025;--side-3:#252a30;--side-t:#8c939b;--side-line:#23282e;
   --bg:#171a1e;--panel:#1f2328;--soft:#23272d;--soft2:#262b31;--chip:#2c3138;--line:#2f353c;--line-2:#282d33;
   --text:#e2e4e7;--sub:#979ea6;--faint:#6b727a;
   --pri:#8db4a0;--pri-h:#a4c6b4;--pri-bg:#24312b;--pri-line:#35473d;
-  --on-pri:#13201a;--danger:#e08a7a;--memo:#2a2820;--memo-line:#3a3628;--shadow:0 12px 32px rgba(0,0,0,.45);
+  --on-pri:#13201a;--ok:#8fc9a5;--danger:#e08a7a;--memo:#2a2820;--memo-line:#3a3628;--shadow:0 12px 32px rgba(0,0,0,.45);
 }
 *{box-sizing:border-box}
 [hidden]{display:none !important}
@@ -421,6 +421,14 @@ dialog.cmdk{width:min(680px,94vw);margin-top:12vh;padding:0;overflow:hidden;back
 .demo-note{font-size:11.5px !important;line-height:1.55 !important;color:var(--sub);margin:2px 0 0 !important;text-align:center}
 .demo-warn{display:flex;gap:8px;align-items:center;font-size:12.5px;padding:10px 14px;border-radius:10px;margin-bottom:14px;background:color-mix(in srgb,#a8701c 12%,transparent);color:#8a5a12}
 [data-theme="dark"] .demo-warn{color:#e0b060}
+
+/* 채용 퍼널 */
+.fn{display:grid;grid-template-columns:72px minmax(0,1fr) 64px;gap:10px;align-items:center;padding:7px 0}
+.fn .fl{font-size:13px;color:var(--sub);font-weight:600}
+.fn .fb{position:relative;height:30px;background:var(--soft);border-radius:8px;overflow:hidden}
+.fn .fb i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--pri) 78%,var(--panel));border-radius:8px;transition:width .4s}
+.fn .fb b{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:12.5px;color:var(--on-pri);mix-blend-mode:normal;text-shadow:0 0 6px color-mix(in srgb,var(--pri) 60%,transparent)}
+.fn .fc{font-size:12.5px;font-weight:700;color:var(--pri)}
 </style>
 </head>
 <body>
@@ -504,7 +512,7 @@ const S = {
   docCat: '',
   panel: null,
   st: { q:'', client:'', f:'' },
-  an: { year: String(new Date().getFullYear()), client: '' }
+  an: { year: String(new Date().getFullYear()), client: '', view: 'recruit' }
 };
 function empty(){ return { version:1, clients:[], postings:[], schedules:[], applicants:[], applications:[], documents:[] }; }
 
@@ -907,6 +915,7 @@ function applicantPanel(x, appId){
       <div class="fields">
         <label><span>진행 상태</span><select onchange="setStatus('${a.id}',this.value)">${STATUSES.map(s => `<option ${s === a.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
         <label><span>면접 일시</span><input type="datetime-local" value="${esc(a.interviewAt || '')}" onchange="setAppField('${a.id}','interviewAt',this.value)"></label>
+        <label class="wide"><span>지원 경로</span><select onchange="setAppField('${a.id}','source',this.value)"><option value="">선택 안 함</option>${SOURCES.map(x => `<option ${a.source === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
         ${hired ? `<label><span>입사일</span><input type="date" value="${esc(a.hiredAt || '')}" onchange="setAppField('${a.id}','hiredAt',this.value)"></label>
         <label><span>퇴사일</span><input type="date" value="${esc(a.leftAt || '')}" onchange="setAppField('${a.id}','leftAt',this.value)"></label>
         <label class="wide"><span>퇴사 사유</span><input value="${esc(a.leftReason || '')}" placeholder="계약만료는 중도퇴사에서 제외" onchange="setAppField('${a.id}','leftReason',this.value.trim())"></label>` : ''}
@@ -1084,6 +1093,15 @@ function addApplications(postingId, ids){
     D.applications.push({ id:uid(), postingId, applicantId:aid, status:'접수', interviewAt:'', memo:'', createdAt:now(), updatedAt:now() }); });
 }
 const HIRED = ['입사','중도이탈'];
+const SOURCES = ['사람인','잡코리아','고용24(워크넷)','지인 추천','자사 채용페이지','기타'];
+const STAGE_ORDER = { '접수':0, '서류검토':1, '면접':2, '합격':3, '입사':4 };
+// 도달한 최고 단계: 기록(maxStage)이 있으면 사용, 없으면 추정 (불합격+면접일 = 면접 단계, 입사 전 이탈 = 합격 단계)
+function reachedStage(a){
+  if(a.hiredAt) return 4;
+  let st = STAGE_ORDER[a.status] ?? (a.status === '중도이탈' ? 3 : a.interviewAt ? 2 : 1);
+  if(a.status === '불합격') st = a.interviewAt ? 2 : 1;
+  return Math.max(st, a.maxStage ?? -1);
+}
 const stLabel = a => a.leftAt ? (a.leftReason === '계약만료' ? '계약만료' : '퇴사') : a.onLeave ? '휴직' : a.status;
 async function setStatus(id, st){
   const a = byId(D.applications, id); if(!a || a.status === st){ render(); return; }
@@ -1100,6 +1118,7 @@ async function setStatus(id, st){
     if(r.data.leftAt < r.data.hiredAt){ alert('퇴사일이 입사일보다 빠릅니다.'); render(); return; }
     Object.assign(a, r.data);
   } else if(!HIRED.includes(st)){ a.hiredAt = ''; a.leftAt = ''; a.leftReason = ''; }
+  a.maxStage = Math.max(a.maxStage ?? reachedStage(a), STAGE_ORDER[st] ?? -1);
   a.status = st; a.updatedAt = now(); await commit();
 }
 async function setAppField(id, k, v){
@@ -1118,6 +1137,7 @@ async function editApplication(id){
   const ap = byId(D.applicants, a.applicantId) || {}; const p = byId(D.postings, a.postingId) || {};
   const r = await openForm(`${ap.name} — ${p.title}`, [
     { key:'status', label:'진행 상태', type:'select', options:STATUSES },
+    { key:'source', label:'지원 경로', type:'select', options:['', ...SOURCES] },
     { key:'interviewAt', label:'면접 일시', type:'datetime-local' },
     { key:'hiredAt', label:'입사일', type:'date' },
     { key:'leftAt', label:'퇴사일', type:'date' },
@@ -1128,7 +1148,7 @@ async function editApplication(id){
   if(!r) return;
   if(r.action === 'delete'){ D.applications = D.applications.filter(x => x.id !== id); await commit(); return; }
   if(r.data.hiredAt && r.data.leftAt && r.data.leftAt < r.data.hiredAt){ alert('퇴사일이 입사일보다 빠릅니다.'); return; }
-  Object.assign(a, r.data, { updatedAt:now() }); await commit();
+  Object.assign(a, r.data, { updatedAt:now() }); a.maxStage = Math.max(a.maxStage ?? -1, reachedStage(a)); await commit();
 }
 
 // ===== 서류 =====
@@ -1800,7 +1820,7 @@ function ledgerImport(){
       if(!ap){ ap = { id:uid(), name:r.name, phone:r.phone, birth:r.birth, region:r.region, certs:'', career:'', memo:'', createdAt:r.hiredAt + 'T00:00:00Z' }; D.applicants.push(ap); }
       else ['phone','birth','region'].forEach(k => { if(!ap[k] && r[k]) ap[k] = r[k]; });
       D.applications.push({ id:uid(), postingId:p.id, applicantId:ap.id, status: r.leftAt ? '중도이탈' : '입사', interviewAt:'', memo: r.reason ? '파견사유: ' + r.reason : '',
-        hiredAt:r.hiredAt, leftAt:r.leftAt || '', leftReason:r.leftAt ? (r.leftReason || '') : '', contractEnd:r.contractEnd || '', onLeave: !!r.onLeave && !r.leftAt, docs:r.docs || {}, contracts: (r.contracts || []).map((k, i, arr) => ({ ...k, end: i === arr.length - 1 ? (r.contractEnd || k.end) : k.end })), createdAt:r.hiredAt + 'T00:00:00Z', updatedAt:now() });
+        hiredAt:r.hiredAt, leftAt:r.leftAt || '', leftReason:r.leftAt ? (r.leftReason || '') : '', contractEnd:r.contractEnd || '', onLeave: !!r.onLeave && !r.leftAt, imported:true, docs:r.docs || {}, contracts: (r.contracts || []).map((k, i, arr) => ({ ...k, end: i === arr.length - 1 ? (r.contractEnd || k.end) : k.end })), createdAt:r.hiredAt + 'T00:00:00Z', updatedAt:now() });
     });
     dlg.close(); S.an.year = 'all'; S.tab = 'analytics'; await commit(); toast(`${sel.length}명을 가져왔습니다`);
   };
@@ -1862,8 +1882,71 @@ function quitStats(recs){
     active: recs.length - allLeft.length };
 }
 const rateCell = (pct, good, sub) => pct == null ? `<span class="muted">-</span>${sub ? `<span class="rsub">${sub}</span>` : ''}` :
-  `<span class="ratec" style="background:color-mix(in srgb,${good ? 'var(--pri)' : 'var(--danger)'} ${Math.round(8 + pct * 0.32)}%,transparent);color:${good ? 'var(--pri)' : 'var(--danger)'}">${pct}%</span>${sub ? `<span class="rsub">${sub}</span>` : ''}`;
+  `<span class="ratec" style="background:color-mix(in srgb,${good ? 'var(--ok)' : 'var(--danger)'} ${Math.round(8 + pct * 0.32)}%,transparent);color:${good ? 'var(--ok)' : 'var(--danger)'}">${pct}%</span>${sub ? `<span class="rsub">${sub}</span>` : ''}`;
+function anTabs(){ return `<div class="seg">${[['recruit','채용 분석'],['retention','근속 분석']].map(([k, l]) => `<button class="${(S.an.view || 'recruit') === k ? 'on' : ''}" onclick="S.an.view='${k}';render()">${l}</button>`).join('')}</div>`; }
+function anYears(){ return [...new Set([...D.applications.map(a => (a.hiredAt || a.createdAt || '').slice(0, 4)), ...D.postings.map(p => p.createdAt.slice(0, 4)), String(new Date().getFullYear())].filter(Boolean))].sort().reverse(); }
+function yearSelect(){ const Y = S.an.year, years = anYears();
+  return `<select class="sel" onchange="S.an.year=this.value;render()">${['all', ...years].map(y => `<option value="${y}" ${Y === y ? 'selected' : ''}>${y === 'all' ? '전체 기간' : y + '년'}</option>`).join('')}</select>`; }
+const median = arr => { if(!arr.length) return null; const x = arr.slice().sort((a, b) => a - b), m = Math.floor(x.length / 2); return x.length % 2 ? x[m] : Math.round((x[m - 1] + x[m]) / 2); };
+const daysBetween = (a, b) => Math.round((new Date(b + 'T00:00') - new Date(a.slice(0, 10) + 'T00:00')) / 864e5);
+function recruitAnalytics(){
+  const Y = S.an.year, C = S.an.client, label = Y === 'all' ? '전체 기간' : `${Y}년`;
+  const inY = d => Y === 'all' || (d || '').startsWith(Y);
+  const pOf = a => byId(D.postings, a.postingId) || {};
+  const apps = D.applications.filter(a => !a.imported && inY(a.createdAt) && (!C || pOf(a).clientId === C));
+  const STG = ['지원','서류 검토','면접','합격','입사'];
+  const cntAt = list => STG.map((_, i) => list.filter(a => reachedStage(a) >= i).length);
+  const f = cntAt(apps);
+  const FS = [['지원', 0], ['서류 통과', 2], ['최종 합격', 3], ['입사', 4]];
+  const funnel = FS.map(([l, k], i) => { const n = f[k], prev = i ? f[FS[i - 1][1]] : null, w = f[0] ? Math.max(2, Math.round(n / f[0] * 100)) : 0; const conv = prev ? Math.round(n / prev * 100) : null;
+    return `<div class="fn"><span class="fl">${l}</span><div class="fb"><i style="width:${w}%"></i><b>${n}명</b></div><span class="fc">${conv == null ? '' : '→ ' + conv + '%'}</span></div>`; }).join('');
+  const hires = apps.filter(a => a.hiredAt);
+  const tth = hires.map(a => daysBetween(a.createdAt, a.hiredAt)).filter(d => d >= 0);
+  const early = hires.filter(a => a.leftAt && a.leftReason !== '계약만료' && a.leftAt < addMonths(a.hiredAt, 3));
+  const matured = hires.filter(a => addMonths(a.hiredAt, 3) <= ymd(new Date()));
+  // 공고 충원
+  const posts = D.postings.filter(p => inY(p.createdAt) && (!C || p.clientId === C) && Number(p.headcount) > 0 && !/대장 이관/.test(p.title));
+  const fillInfo = posts.map(p => { const hs = D.applications.filter(a => a.postingId === p.id && a.hiredAt).map(a => a.hiredAt).sort(); const hc = Number(p.headcount);
+    return { p, hc, got: Math.min(hc, hs.length), fillDays: hs.length >= hc ? daysBetween(p.createdAt, hs[hc - 1]) : null }; });
+  const need = fillInfo.reduce((n, x) => n + x.hc, 0), got = fillInfo.reduce((n, x) => n + x.got, 0);
+  const ttf = median(fillInfo.map(x => x.fillDays).filter(d => d != null && d >= 0));
+  const pct = (a, b) => b ? Math.round(a / b * 100) : null;
+  const tiles = `<div class="tiles">
+    <div class="tile"><div class="tl">${ic('user')}지원 → 입사 전환율</div><div class="tv">${pct(f[4], f[0]) ?? '-'}<small>${f[0] ? '%' : ''}</small></div><div class="ts">지원 ${f[0]}명 중 입사 ${f[4]}명</div></div>
+    <div class="tile"><div class="tl">${ic('cal')}채용 소요일 (중앙값)</div><div class="tv">${median(tth) ?? '-'}<small>${tth.length ? '일' : ''}</small></div><div class="ts">지원일 → 입사일 · 공고 충원까지 ${ttf ?? '-'}일</div></div>
+    <div class="tile"><div class="tl">${ic('post')}공고 충원율</div><div class="tv">${pct(got, need) ?? '-'}<small>${need ? '%' : ''}</small></div><div class="ts">모집 ${need}명 중 ${got}명 충원 · 공고 ${posts.length}건</div></div>
+    <div class="tile ${pct(early.length, matured.length) >= 20 ? 'alert' : ''}"><div class="tl">${ic('alert')}3개월 내 조기퇴사</div><div class="tv">${pct(early.length, matured.length) ?? '-'}<small>${matured.length ? '%' : ''}</small></div><div class="ts">채용의 질 · 입사 3개월 경과자 ${matured.length}명 중 ${early.length}명</div></div>
+  </div>`;
+  // 지원 경로별
+  const srcRows = [...SOURCES, ''].map(sname => { const L = apps.filter(a => (a.source || '') === sname); if(!L.length) return '';
+    const c = cntAt(L), H = L.filter(a => a.hiredAt), d = H.map(a => daysBetween(a.createdAt, a.hiredAt)).filter(x => x >= 0);
+    const m3 = H.filter(a => addMonths(a.hiredAt, 3) <= ymd(new Date())), e3 = m3.filter(a => a.leftAt && a.leftReason !== '계약만료' && a.leftAt < addMonths(a.hiredAt, 3));
+    return `<tr><td><b>${esc(sname || '미입력')}</b></td><td class="num">${c[0]}</td><td class="num">${c[2]}</td><td class="num">${c[4]}</td><td class="num">${rateCell(pct(c[2], c[0]), true)}</td><td class="num">${rateCell(pct(c[4], c[0]), true)}</td><td class="num">${median(d) ?? '-'}${d.length ? '일' : ''}</td><td class="num">${rateCell(pct(e3.length, m3.length), false, m3.length ? `${e3.length}/${m3.length}명` : '')}</td></tr>`; }).join('');
+  // 고객사별
+  const cRows = D.clients.map(c => { const L = D.applications.filter(a => !a.imported && inY(a.createdAt) && pOf(a).clientId === c.id); const fi = fillInfo.filter(x => x.p.clientId === c.id);
+    if(!L.length && !fi.length) return null; const k = cntAt(L), H = L.filter(a => a.hiredAt), d = H.map(a => daysBetween(a.createdAt, a.hiredAt)).filter(x => x >= 0);
+    const nd = fi.reduce((n, x) => n + x.hc, 0), gt = fi.reduce((n, x) => n + x.got, 0);
+    return { c, k, d, nd, gt, posts: fi.length }; }).filter(Boolean).sort((a, b) => b.k[0] - a.k[0]);
+  const cTable = cRows.length ? `<table class="tbl"><thead><tr><th>고객사</th><th class="num">공고</th><th class="num">지원</th><th class="num">서류 통과</th><th class="num">입사</th><th class="num">입사 전환율</th><th class="num">채용 소요일</th><th class="num">충원율</th></tr></thead><tbody>
+    ${cRows.map(r => `<tr class="click" onclick="openPanel('client','${r.c.id}')"><td><b>${esc(r.c.name)}</b></td><td class="num">${r.posts}</td><td class="num">${r.k[0]}</td><td class="num">${r.k[2]}</td><td class="num">${r.k[4]}</td>
+      <td class="num">${rateCell(pct(r.k[4], r.k[0]), true)}</td><td class="num">${median(r.d) ?? '-'}${r.d.length ? '일' : ''}</td><td class="num">${rateCell(pct(r.gt, r.nd), true, r.nd ? `${r.gt}/${r.nd}명` : '')}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">이 기간에 지원 기록이 없습니다</div>';
+  // 미충원 공고
+  const short = fillInfo.filter(x => x.got < x.hc).sort((a, b) => a.p.createdAt.localeCompare(b.p.createdAt));
+  const shortHtml = short.length ? short.slice(0, 8).map(x => { const age = daysBetween(x.p.createdAt, ymd(new Date()));
+    return `<div class="up" onclick="goto('postings','${x.p.id}')"><div class="ud"><b>${x.hc - x.got}</b><small>명 부족</small></div><div style="min-width:0"><div class="ut">${badge(x.p.status)}<span>${esc(x.p.title)}</span></div><div class="us">${esc(clientName(x.p.clientId))} · 모집 ${x.hc} · 충원 ${x.got} · 공고 ${age}일째</div></div></div>`; }).join('')
+    : '<div class="muted" style="padding:8px 0">미충원 공고가 없습니다</div>';
+  const clientSel = `<select class="sel" onchange="S.an.client=this.value;render()"><option value="">전체 고객사</option>${D.clients.map(c => `<option value="${c.id}" ${C === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`;
+  const imported = D.applications.filter(a => a.imported).length;
+  return pageHead('실적 분석', `채용 분석 · ${label} 지원자 기준${imported ? ` · 인사대장에서 가져온 ${imported}건은 지원 과정 기록이 없어 제외` : ''}`, anTabs() + clientSel + yearSelect()) +
+    (DEMO ? `<div class="demo-warn">${ic('alert', 15)}체험 모드: 아래 수치는 무작위로 생성한 허구이며, 표시된 기업의 실제 채용 실적과 무관합니다.</div>` : '') + tiles +
+    `<div class="dgrid"><div class="card"><div class="card-h"><div><h2>채용 퍼널</h2><p>단계별 도달 인원과 이전 단계 대비 전환율 · 서류 통과 = 면접 단계 도달 (불합격자는 면접일이 있으면 도달로 집계)</p></div></div><div class="card-b">${funnel}</div></div>
+      <div class="card"><div class="card-h"><div><h2>미충원 공고</h2><p>모집 인원보다 입사가 적은 공고</p></div>${short.length ? `<span class="badge b-면접" style="margin-left:auto">${short.length}건</span>` : ''}</div><div class="card-b">${shortHtml}</div></div></div>
+    <div class="card"><div class="card-h"><div><h2>지원 경로별 성과</h2><p>어느 채널에서 온 지원자가 면접·입사까지 가고, 입사 후 오래 남는지</p></div></div><div class="card-b" style="overflow-x:auto;padding:12px 0 6px">
+      ${srcRows ? `<table class="tbl"><thead><tr><th>지원 경로</th><th class="num">지원</th><th class="num">서류 통과</th><th class="num">입사</th><th class="num">서류 통과율</th><th class="num">입사 전환율</th><th class="num">채용 소요일</th><th class="num">3개월 내 조기퇴사</th></tr></thead><tbody>${srcRows}</tbody></table>` : '<div class="empty">지원 기록이 없습니다</div>'}</div></div>
+    <div class="card"><div class="card-h"><div><h2>고객사별 채용 실적</h2><p>${label} 지원자 기준</p></div></div><div class="card-b" style="overflow-x:auto;padding:12px 0 6px">${cTable}</div></div>`;
+}
 function analytics(){
+  if((S.an.view || 'recruit') === 'recruit') return recruitAnalytics();
   const Y = S.an.year;
   const years = [...new Set([...D.applications.filter(a => a.hiredAt).map(a => a.hiredAt.slice(0, 4)), ...D.postings.map(p => p.createdAt.slice(0, 4)), String(new Date().getFullYear())])].sort().reverse();
   const inY = d => Y === 'all' || (d || '').startsWith(Y);
@@ -1898,7 +1981,7 @@ function analytics(){
     : '<div class="empty">표시할 입사 기록이 없습니다</div>';
   const yearSel = years.length <= 3 ? `<div class="seg">${['all', ...years].map(y => `<button class="${Y === y ? 'on' : ''}" onclick="S.an.year='${y}';render()">${y === 'all' ? '전체' : y}</button>`).join('')}</div>`
     : `<select class="sel" onchange="S.an.year=this.value;render()">${['all', ...years].map(y => `<option value="${y}" ${Y === y ? 'selected' : ''}>${y === 'all' ? '전체 기간' : y + '년'}</option>`).join('')}</select>`;
-  return pageHead('실적 분석', '입사일·퇴사일 기준 · 근속율 = 입사 후 N개월 시점에 재직 중인 비율 (해당 시점이 지난 인원만 집계)', yearSel) +
+  return pageHead('실적 분석', '근속 분석 · 입사일·퇴사일 기준 · 근속율 = 입사 후 N개월 시점에 재직 중이거나 계약을 채운 비율', anTabs() + yearSel) +
     (DEMO ? `<div class="demo-warn">${ic('alert', 15)}체험 모드: 아래 수치는 무작위로 생성한 허구이며, 표시된 기업의 실제 인력·실적과 무관합니다.</div>` : '') + tiles +
     `<div class="card"><div class="card-h"><div><h2>고객사별 실적</h2><p>${label} 입사자 기준 · 중도퇴사율 = 입사자 중 계약 만료 전 퇴사한 비율 · 계약만료(2년) 퇴사는 근속율에서 완주로 집계</p></div></div><div class="card-b" style="overflow-x:auto;padding:12px 0 6px">${table}</div></div>
     <div class="card"><div class="card-h"><div><h2>입사월별 근속 코호트</h2><p>같은 달 입사자가 몇 개월 뒤 얼마나 남아 있는지 · 최근 24개 입사월 · 계약만료 퇴사는 재직으로 집계</p></div>
@@ -2076,7 +2159,7 @@ function demoData(){
         const aid = 'a' + (++ai); const applied = ymd(new Date(new Date(created).getTime() + (1 + Math.floor(rnd() * 8)) * 864e5));
         applicants.push({ id:aid, name:pick(sur) + pick(given), phone:`010-0${100 + Math.floor(rnd() * 899)}-${1000 + Math.floor(rnd() * 8999)}`, birth:dOf(1972 + Math.floor(rnd() * 30), Math.floor(rnd() * 12), 1 + Math.floor(rnd() * 27)),
           region:pick(['창원','김해','양산','부산','울산']), certs:pick(['', '컴퓨터활용능력 2급', '워드프로세서', '전산회계 2급', 'ITQ', '1종 보통 운전면허', '비서 2급']), career:pick(['', '사무보조 2년', '콜센터 상담 1년 6개월', '병원 접수 3년', '법인차량 운전 4년']), memo:'', createdAt:iso(applied) });
-        const a = { id:'x' + ai, postingId:pid, applicantId:aid, status:'접수', interviewAt:'', memo:'', hiredAt:'', leftAt:'', leftReason:'', contractEnd:'', createdAt:iso(applied), updatedAt:iso(applied) };
+        const a = { id:'x' + ai, postingId:pid, applicantId:aid, status:'접수', interviewAt:'', memo:'', hiredAt:'', leftAt:'', leftReason:'', contractEnd:'', source:pick(['사람인','사람인','잡코리아','잡코리아','고용24(워크넷)','지인 추천','자사 채용페이지','기타']), createdAt:iso(applied), updatedAt:iso(applied) };
         if(open){
           a.status = pick(['접수','서류검토','면접','면접','합격']);
           if(a.status === '면접'){ const d = new Date(T); d.setDate(d.getDate() + 1 + Math.floor(rnd() * 6)); a.interviewAt = ymd(d) + 'T' + pick(['10:00','11:00','14:00','15:30']); }
@@ -2098,7 +2181,7 @@ function demoData(){
           if(left){ a.leftAt = left; a.leftReason = reason; a.status = '중도이탈'; }
           else if(rnd() < 0.06){ a.onLeave = true; a.leaveType = pick(['육아휴직','출산전후휴가']); a.leaveStart = addMonths(today, -3); a.leaveEnd = addMonths(today, 1).slice(0, 8) + '05'; }
           a.updatedAt = iso(left || hired);
-        } else a.status = pick(['불합격','불합격','중도이탈']);
+        } else { a.status = pick(['불합격','불합격','중도이탈']); if(rnd() < 0.5) a.interviewAt = ymd(new Date(new Date(applied).getTime() + 5 * 864e5)) + 'T10:00'; }
         applications.push(a);
       }
     }
