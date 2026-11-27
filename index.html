@@ -521,6 +521,15 @@ dialog.cmdk{width:min(680px,94vw);margin-top:12vh;padding:0;overflow:hidden;back
 .xs-c{display:flex;flex-wrap:wrap;gap:4px}.xs-c span{font-size:11px;background:var(--soft2);border-radius:4px;padding:2px 6px;color:var(--sub)}
 .hist{display:flex;align-items:flex-end;gap:12px;height:170px;padding-top:10px}.hist div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px}
 .hist i{display:block;width:100%;max-width:56px;background:var(--pri);border-radius:6px 6px 0 0;opacity:.85}.hist span{color:var(--sub);font-size:11.5px}
+.eg{display:inline-flex;width:22px;height:22px;align-items:center;justify-content:center;border-radius:6px;font-weight:700;font-size:12px}
+.eg-A{background:var(--ok);color:#fff}.eg-B{background:color-mix(in srgb,var(--ok) 22%,transparent);color:var(--ok)}.eg-C{background:var(--chip);color:var(--sub)}.eg-D{background:color-mix(in srgb,var(--danger) 16%,transparent);color:var(--danger)}.eg-E{background:var(--danger);color:#fff}
+.ed-row{display:grid;grid-template-columns:120px 1fr 92px 66px;gap:10px;align-items:center;padding:7px 0}.ed-g{display:flex;gap:7px;align-items:center}.ed-g small{color:var(--sub);font-size:12px}
+.ed-bar{position:relative;height:12px;background:var(--chip);border-radius:6px}.ed-bar i{position:absolute;left:0;top:0;bottom:0;background:var(--pri);border-radius:6px}.ed-bar b{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--text);opacity:.55}
+.ed-n{font-size:12.5px;text-align:right;white-space:nowrap}.ed-gd{font-size:11.5px;white-space:nowrap}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}.g2>.card{margin-bottom:0}@media(max-width:1100px){.g2{grid-template-columns:1fr}}
+.ec{display:inline-block;min-width:44px;padding:2px 6px;border-radius:5px;font-size:12px;font-weight:600;text-align:center}.ec.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}.ec.mid{background:color-mix(in srgb,#d9a521 22%,transparent);color:#9a6d0c}.ec.low{background:color-mix(in srgb,var(--danger) 16%,transparent);color:var(--danger)}
+.em{font-size:11.5px;font-weight:600;white-space:nowrap}.em.ok{color:var(--ok);font-size:14px}.em.over{color:#fff;background:var(--danger);padding:1px 6px;border-radius:5px}.em.soon{color:var(--danger)}.em.todo{color:var(--sub);font-weight:500}
+.scope{margin:6px auto 0;max-width:560px;font-size:12px;color:var(--sub);text-align:left}.scope summary{cursor:pointer;text-align:center;font-weight:600}.scope table{width:100%;border-collapse:collapse;margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:8px}.scope th,.scope td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}.scope th{font-weight:600;text-align:left}.scope td:last-child,.scope th:last-child{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -542,6 +551,7 @@ dialog.cmdk{width:min(680px,94vw);margin-top:12vh;padding:0;overflow:hidden;back
     <button id="pickBtn" onclick="pick()">데이터 폴더 선택</button>
     <button id="demoBtn" onclick="startDemo('agency')">체험 ① 아웃소싱사 · 파견 운영 (채용·파견·근속)</button>
     <button id="demoBtn2" onclick="startDemo('company')">체험 ② 제조사 · 인력운영 (정원·인건비·승진·조직개편)</button>
+    <details class="scope"><summary>HRMS 기능 범위</summary><table><thead><tr><th>HRMS 기능</th><th>HROOT 현황</th><th>판정</th></tr></thead><tbody><tr><td>사원 정보·조직</td><td>임직원 기록, 조직 구조, 고용형태·직급·이동 이력</td><td>충족</td></tr><tr><td>채용</td><td>공고·지원자·합격, 합격 시 임직원 자동 등록</td><td>충족</td></tr><tr><td>온보딩</td><td>입사서류 체크리스트(파견), 채용 시 안전보건교육 이수 관리</td><td>부분</td></tr><tr><td>퇴직(생애주기)</td><td>퇴직·계약만료·전환 처리, 이직률 분석</td><td>충족</td></tr><tr><td>근태·급여</td><td>인력운영에 집중한 툴이라 payroll은 별도로 관리</td><td>별도 관리</td></tr><tr><td>성과 평가</td><td>A~E 5등급 · 5개 기준 가중 평가 · 분포 보정, 정기승진 심사 연동</td><td>충족</td></tr><tr><td>교육·자격 이력</td><td>법정의무교육 7개 과정 대상 자동 판정·이수·기한 관리, 지원자 자격증</td><td>충족</td></tr><tr><td>HCM(전략적 인재 운영)</td><td>라인별 TO 설계, 인건비 전망, 조직개편 시뮬레이션</td><td>일부 포함</td></tr></tbody></table></details>
     <p class="demo-note">체험 모드의 인물·인원·실적 데이터는 모두 <b>허구</b>입니다. 기업명은 동남권 지역 예시로만 쓰였으며 실제 기업과 아무 관계가 없습니다.</p>
   </div>
   <p id="diag" class="diag"></p>
@@ -675,7 +685,7 @@ async function openRoot(h){
     const fh = await h.getFileHandle('data.json');
     const txt = await (await fh.getFile()).text();
     D = Object.assign(empty(), JSON.parse(txt));
-    let fixed = 0;
+    let fixed = migrateEvals() ? 1 : 0;
     [...D.applicants, ...D.clients].forEach(x => { const f = formatPhone(x.phone); if(f !== (x.phone ?? '') ) { x.phone = f; fixed++; } });
     // 세션 시작 시점 백업
     const b = await h.getFileHandle('data.bak.json', { create:true });
@@ -2297,7 +2307,7 @@ const CMDS = () => [
   ...(typeof analytics === 'function' ? [['실적 분석', 'dash', () => goTab('analytics')]] : []),
   ['전체 지원 현황 내보내기', 'download', () => exportCsv()],
   ['인력 현황 (인력운영)', 'dash', () => goTab('wfDash')], ['정원(TO) 관리', 'client', () => goTab('wfTO')], ['라인별 TO 설계', 'cal', () => goTab('wfPlan')], ['인건비 예산·실적', 'chart', () => goTab('wfCost')],
-  ['임직원 명부', 'user', () => goTab('opsPeople')], ['인사발령 등록', 'import', () => editMove()], ['정기승진', 'chart', () => goTab('opsPromo')], ['조직개편 시뮬레이션', 'client', () => goTab('opsReorg')], ['기간제·파견 기간', 'file', () => goTab('opsFixed')],
+  ['임직원 명부', 'user', () => goTab('opsPeople')], ['인사발령 등록', 'import', () => editMove()], ['인사평가', 'star', () => goTab('opsEval')], ['법정의무교육 이수 현황', 'book', () => goTab('opsEdu')], ['정기승진', 'chart', () => goTab('opsPromo')], ['조직개편 시뮬레이션', 'client', () => goTab('opsReorg')], ['기간제·파견 기간', 'file', () => goTab('opsFixed')],
   ['월간 인력운영 보고서', 'file', () => goTab('rptMonthly')], ['Excel 내보내기 (.xlsx)', 'download', () => goTab('rptExcel')], ['이직·근속 분석', 'chart', () => goTab('rptPeople')],
   ...(DEMO ? [['체험 ① 파견 운영으로 전환', 'import', () => startDemo('agency')], ['체험 ② 제조사로 전환', 'import', () => startDemo('company')]] : []),
   ...THEMES.map(([k, l]) => [`테마: ${l}`, 'edit', () => setTheme(k)])
@@ -2530,7 +2540,7 @@ const MODULES = [
   { k:'wf', label:'인력운영', en:'Workforce', items: b => [
     ['인력운영'], ['wfDash','인력 현황','dash'], ['wfTO','정원(TO) 관리','client', b && badgeTO()], ['wfPlan','라인별 TO 설계','cal', b && badgePlan()], ['wfCost','인건비 예산·실적','chart'] ] },
   { k:'ops', label:'인사운영', en:'HR Operations', items: b => [
-    ['인사운영'], ['opsPeople','임직원 명부','user'], ['opsMoves','인사발령','import'], ['opsPromo','정기승진','chart'], ['opsReorg','조직개편','client'], ['opsFixed','기간제·파견 기간','file', b && badgeFixed()] ] },
+    ['인사운영'], ['opsPeople','임직원 명부','user'], ['opsMoves','인사발령','import'], ['opsEval','인사평가','star'], ['opsPromo','정기승진','chart'], ['opsReorg','조직개편','client'], ['opsFixed','기간제·파견 기간','file', b && badgeFixed()], ['opsEdu','법정의무교육','book', b && badgeEdu()] ] },
   { k:'rpt', label:'보고·분석', en:'Reporting', items: b => [
     ['보고'], ['rptMonthly','월간 인력운영 보고서','file'], ['rptExcel','Excel 내보내기','download'], ['분석'], ['rptPeople','이직·근속 분석','chart'] ] }
 ];
@@ -2695,7 +2705,8 @@ function demoCompany(){
   // 평가 (최근 2년), 발령 이력
   const y1 = String(T.getFullYear() - 1), y2 = String(T.getFullYear() - 2);
   employees.forEach(e => {
-    [y2, y1].forEach(y => { if(e.hiredAt < y + '-07-01' && (!e.leftAt || e.leftAt > y + '-12-31')) e.evals[y] = rnd() < 0.08 ? 'S' : rnd() < 0.3 ? 'A' : rnd() < 0.82 ? 'B' : 'C'; });
+    [y2, y1].forEach(y => { if(e.type !== '파견' && e.hiredAt < y + '-07-01' && (!e.leftAt || e.leftAt > y + '-12-31')) demoEval(e, rnd, y); });
+    const yc = String(T.getFullYear()); if(e.type !== '파견' && e.hiredAt < yc + '-07-01' && !e.leftAt && rnd() < 0.62) demoEval(e, rnd, yc);
     moves.push({ id:'m' + moves.length, empId:e.id, kind:'입사', date:e.hiredAt, to:e.orgId, note:e.applicantId ? '채용 모듈에서 입사' : '' });
     if(e.grade !== '사원') moves.push({ id:'m' + moves.length, empId:e.id, kind:'승진', date:e.gradeSince, to:e.orgId, toGrade:e.grade, fromGrade:GRADES[GRADES.indexOf(e.grade) - 1] });
     if(e.leftAt) moves.push({ id:'m' + moves.length, empId:e.id, kind:'퇴직', date:e.leftAt, from:e.orgId, note:e.leftReason });
@@ -2710,7 +2721,7 @@ function demoCompany(){
   });
   return { ...base, workspace:'company', company:{ name:'한결기계 (가상)' }, orgs, employees, moves, linePlans, costBudget, costAssump:{ loadRate:0.12 },
     reorg:{ date:(T.getFullYear() + 1) + '-01-01', changes:[{ id:'rc1', type:'new', name:'자동화파트', parentId:'o2', to:'4' }, { id:'rc2', type:'move', from:'o24', to:'new:rc1', n:'3' }, { id:'rc3', type:'to', org:'o24', to:'42' }] },
-    promo:{ date: (T.getFullYear() + 1) + '-01-01', rules:{ 사원:{ years:3, to:10 }, 주임:{ years:3, to:8 }, 대리:{ years:4, to:5 }, 과장:{ years:4, to:3 }, 차장:{ years:5, to:1 } }, minEval:'B', decisions:{} } };
+    promo:{ date: (T.getFullYear() + 1) + '-01-01', rules:{ 사원:{ years:3, to:10 }, 주임:{ years:3, to:8 }, 대리:{ years:4, to:5 }, 과장:{ years:4, to:3 }, 차장:{ years:5, to:1 } }, minEval:'C', decisions:{} }, edu: demoEdu(employees, orgs, rnd), evalScale:5 };
 }
 
 // ===== 인력운영 · Workforce =====
@@ -2925,7 +2936,7 @@ if(typeof empPanel === 'undefined') window.empPanel = e => panelTop('임직원',
 // ===== 인사운영 · HR Operations =====
 LAW.fixed2y = ['기간제법 제4조','기간제근로자는 2년을 초과해 사용할 수 없고, 초과하면 기간의 정함이 없는 근로자로 봄'];
 const typeBadge = t => `<span class="badge ${t === '정규' ? 'b-입사' : t === '계약' ? 'b-면접' : 'b-접수'}">${esc(t)}</span>`;
-const EVAL_RANK = { S:4, A:3, B:2, C:1 };
+const EVAL_RANK = { A:5, B:4, C:3, D:2, E:1 };
 const yearsBetween = (a, b) => monthsBetween(a, b) / 12;
 const evalYears = () => { const y = new Date().getFullYear(); return [String(y - 2), String(y - 1)]; };
 const evalStr = e => evalYears().map(y => (e.evals || {})[y] || '-').join(' · ');
@@ -2960,7 +2971,8 @@ window.empPanel = e => {
     sub: esc(orgPath(e.orgId)), actions: e.leftAt ? '' : `<button class="sm" onclick="editMove('${e.id}')">${ic('import', 14)}발령</button><button class="sm primary" onclick="editEmployee('${e.id}')">${ic('edit', 14)}수정</button>` });
   const lab = { 입사:'b-입사', 승진:'b-합격', 전보:'b-접수', 퇴직:'b-퇴사', 전환:'b-서류검토', 갱신:'b-면접', 직급변경:'b-합격' };
   return panelTop('임직원', `S.panel=null;goTab('opsPeople')`) + head +
-    infoGrid([['입사일', e.hiredAt], ['근속', tenureCore({ hiredAt:e.hiredAt, leftAt:e.leftAt }).replace(/^(재직|근속) /, '')], ['현 직급 체류', e.grade === '사원' && !e.gradeSince ? '' : yearsBetween(e.gradeSince || e.hiredAt, e.leftAt || ymd(new Date())).toFixed(1) + '년'], ['평가', evalStr(e)]]) +
+    infoGrid([['입사일', e.hiredAt], ['근속', tenureCore({ hiredAt:e.hiredAt, leftAt:e.leftAt }).replace(/^(재직|근속) /, '')], ['현 직급 체류', e.grade === '사원' && !e.gradeSince ? '' : yearsBetween(e.gradeSince || e.hiredAt, e.leftAt || ymd(new Date())).toFixed(1) + '년'], ['평가', evalStr(e)], ['법정교육 (' + curYear() + ')', (() => { const st = EDU.map(c => eduState(e, c, curYear())).filter(Boolean), dn = st.filter(x => x.s === 'done').length, ov = st.filter(x => x.s === 'over').length; return st.length ? `${dn} / ${st.length} 이수${ov ? ` · 기한 경과 ${ov}` : ''}` : '대상 아님'; })()]]) +
+    (e.type !== '파견' && !e.leftAt ? `<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap"><button class="sm" onclick="editEval('${e.id}','${curYear()}')">${ic('star', 14)}${curYear()}년 평가 ${(e.evals || {})[curYear()] ? '수정' : '입력'}</button>${EDU.some(c => { const x = eduState(e, c, curYear()); return x && x.s !== 'done'; }) ? `<button class="sm" onclick="markEdu('${e.id}','${curYear()}')">${ic('check', 14)}교육 이수 처리</button>` : ''}</div>` : '') +
     (fx && !e.leftAt ? `<div class="memo plain" style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${e.type === '계약' ? '기간제' : '파견'} 2년 도래 <b>${esc(fx)}</b>${ddBadge(fx, 90, 30)}${lawTag(e.type === '계약' ? 'fixed2y' : 'dispatch2y')}<span class="sp"></span>${e.type === '계약' ? `<button class="sm" onclick="convertRegular('${e.id}')">정규직 전환</button>` : ''}</div>` : '') +
     (e.applicantId ? `<div class="memo plain" style="margin-top:10px">채용 이력 연결됨 · <a class="link" onclick="openPanel('applicant','${e.applicantId}')">지원·채용 기록 보기</a> (사람 한 명 = 기록 하나)</div>` : '') +
     `<div class="block-t">발령 이력 ${mv.length}건</div><div class="mvline">${mv.map(m => `<div class="mv"><span class="badge ${lab[m.kind] || 'b-접수'}">${esc(m.kind)}</span><b>${esc(m.date)}</b><span>${m.kind === '승진' || m.kind === '직급변경' ? esc((m.fromGrade || '') + ' → ' + (m.toGrade || '')) : m.kind === '전보' ? esc(orgPath(m.from).split(' › ').pop() + ' → ' + orgPath(m.to).split(' › ').pop()) : m.kind === '퇴직' ? esc(m.note || '') : esc(orgPath(m.to || e.orgId).split(' › ').pop())}${m.note && m.kind !== '퇴직' ? ' · ' + esc(m.note) : ''}</span></div>`).join('')}</div>
@@ -3024,7 +3036,7 @@ MOD_PAGES.opsMoves = () => {
 const NEXT = g => GRADES[GRADES.indexOf(g) + 1];
 const SALSTEP = { 사원:500, 주임:600, 대리:900, 과장:1000, 차장:1200 };
 function promoCands(){
-  const P = D.promo, at = P.date, [y1, y2] = evalYears().reverse(), min = EVAL_RANK[P.minEval || 'B'];
+  const P = D.promo, at = P.date, [y1, y2] = evalYears().reverse(), min = EVAL_RANK[P.minEval || 'C'];
   return activeEmps(at).filter(e => e.type === '정규' && e.grade !== '부장' && P.rules[e.grade]).map(e => {
     const yrs = yearsBetween(e.gradeSince || e.hiredAt, at), need = P.rules[e.grade].years, ev = [(e.evals || {})[y2], (e.evals || {})[y1]];
     const evOk = ev.every(v => v && EVAL_RANK[v] >= min), evNear = ev.filter(v => v && EVAL_RANK[v] >= min).length === 1;
@@ -3034,7 +3046,7 @@ function promoCands(){
 }
 MOD_PAGES.opsPromo = () => {
   if(!hasOrg()) return wsEmpty();
-  const P = D.promo ??= { date: (new Date().getFullYear() + 1) + '-01-01', rules:{ 사원:{ years:3, to:5 }, 주임:{ years:3, to:4 }, 대리:{ years:4, to:3 }, 과장:{ years:4, to:2 }, 차장:{ years:5, to:1 } }, minEval:'B', decisions:{} };
+  const P = D.promo ??= { date: (new Date().getFullYear() + 1) + '-01-01', rules:{ 사원:{ years:3, to:5 }, 주임:{ years:3, to:4 }, 대리:{ years:4, to:3 }, 과장:{ years:4, to:2 }, 차장:{ years:5, to:1 } }, minEval:'C', decisions:{} };
   const cs = promoCands(), pass = cs.filter(c => c.evOk), near = cs.filter(c => !c.evOk && c.evNear);
   const chosen = cs.filter(c => c.dec === '승진'), cost = chosen.reduce((n, c) => n + (SALSTEP[c.e.grade] || 600) * LOAD(), 0);
   const fil = S.prF ??= '';
@@ -3066,7 +3078,7 @@ async function autoPromo(){
   D.promo.decisions = dec; await commit(); toast('직급별 TO 안에서 평가·체류 순으로 추천했습니다');
 }
 async function editPromoRules(){
-  const P = D.promo, f = [{ key:'date', label:'승진 기준일', type:'date', req:true }, { key:'minEval', label:'최소 평가 등급 (2년)', type:'select', options:['S','A','B','C'] }];
+  const P = D.promo, f = [{ key:'date', label:'승진 기준일', type:'date', req:true }, { key:'minEval', label:'최소 평가 등급 (2년)', type:'select', options:['A','B','C','D','E'] }];
   GRADES.slice(0, 5).forEach(g => f.push({ key:'y_' + g, label:`${g}→${NEXT(g)} 체류연한(년)`, type:'number' }, { key:'t_' + g, label:`${g}→${NEXT(g)} TO`, type:'number' }));
   const v = { date:P.date, minEval:P.minEval }; GRADES.slice(0, 5).forEach(g => { v['y_' + g] = String(P.rules[g]?.years ?? 3); v['t_' + g] = String(P.rules[g]?.to ?? 0); });
   const r = await openForm('정기승진 기준', f, v); if(!r) return;
@@ -3331,6 +3343,245 @@ MOD_PAGES.rptPeople = () => {
       <div class="card"><div class="card-h"><div><h2>채용 경로 → 1년 근속</h2><p>채용 모듈에서 입사해 1년이 지난 인원 · 사람 한 명 = 기록 하나로 연결</p></div></div><div class="card-b" style="padding:12px 0 6px">
       ${Object.keys(src).length ? `<table class="tbl"><thead><tr><th>지원 경로</th><th class="num">입사</th><th class="num">1년 근속</th><th class="num">1년 근속률</th></tr></thead><tbody>${Object.entries(src).sort((a, b) => b[1].n - a[1].n).map(([k, v]) => `<tr><td><b>${esc(k)}</b></td><td class="num">${v.n}</td><td class="num">${v.kept}</td><td class="num">${rateCell(Math.round(v.kept / v.n * 100), true)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">1년이 지난 채용 입사자가 없습니다</div>'}</div></div></div>`;
 };
+
+ICONS.check = '<path d="M5 12.5l4.5 4.5L19 7.5"/>'; ICONS.book = '<path d="M5 4.5A1.5 1.5 0 016.5 3H19v15H6.5A1.5 1.5 0 005 19.5z"/><path d="M5 19.5A1.5 1.5 0 006.5 21H19"/>'; ICONS.star = '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>';
+// ===== 인사평가 (A~E 5등급 · 5개 기준 가중 평가) =====
+const EVAL_GRADES = ['A','B','C','D','E'];
+const EVAL_LABEL = { A:'탁월', B:'우수', C:'기대 충족', D:'개선 필요', E:'미흡' };
+const EVAL_DESC = { A:'기대 수준을 크게 넘어 조직 성과를 이끔', B:'기대 수준을 넘는 성과를 꾸준히 냄', C:'역할에서 기대한 성과를 온전히 냄', D:'일부 기대에 못 미쳐 보완이 필요함', E:'기대에 크게 못 미쳐 개선 계획이 필요함' };
+// 컨설팅사 고과에서 범용적으로 쓰이는 역량 신호군 (성과·문제해결·주도성·협업·육성)
+const EVAL_CRIT = [
+  ['impact','성과·임팩트',30,'목표 달성도, 결과물의 품질, 조직·고객에 남긴 실질적 변화'],
+  ['problem','문제해결',25,'문제를 정의하고 구조화해 데이터로 분석하고 실행 가능한 해법을 냄'],
+  ['ownership','주도성·리더십',15,'맡은 일을 끝까지 끌고 가는 주인의식, 동료를 움직이는 영향력'],
+  ['collab','협업·커뮤니케이션',15,'핵심을 명확히 전달하고 이해관계자를 조율하며 팀으로 일함'],
+  ['growth','성장·인재육성',15,'피드백을 받아 역량을 키우고 후배를 코칭하며 지식을 나눔']
+];
+const EVAL_SCALE = [[5,'5 · 탁월'],[4,'4 · 기대 이상'],[3,'3 · 기대 충족'],[2,'2 · 일부 미달'],[1,'1 · 미달']];
+const EVAL_GUIDE = { A:10, B:20, C:50, D:15, E:5 };   // 권장 배분 % (조직 상황에 맞게 보정)
+const evalScore = sc => +(EVAL_CRIT.reduce((n, [k, , w]) => n + (+sc[k] || 0) * w, 0) / 100).toFixed(2);
+const scoreGrade = s => s >= 4.5 ? 'A' : s >= 3.8 ? 'B' : s >= 2.8 ? 'C' : s >= 2.0 ? 'D' : 'E';
+const evalBadge = g => g ? `<span class="eg eg-${g}" title="${esc(EVAL_LABEL[g])}">${g}</span>` : '<span class="muted">-</span>';
+// 평가 대상: 해당 연도 7월 1일 이전 입사(6개월 이상 근무) · 연말(또는 오늘)까지 재직 · 직접 고용(정규·계약)
+const evalRef = y => { const t = ymd(new Date()), end = y + '-12-31'; return end < t ? end : t; };
+const evalTargets = y => (D.employees || []).filter(e => e.type !== '파견' && e.hiredAt < y + '-07-01' && (!e.leftAt || e.leftAt > evalRef(y)));
+const evalOf = (e, y) => ((e.evalDetail || {})[y]) || null;
+
+MOD_PAGES.opsEval = () => {
+  if(!hasOrg()) return wsEmpty();
+  const Y = S.evY ??= curYear(), F = S.evF ??= { org:'', st:'' };
+  const years = [String(+curYear() - 2), String(+curYear() - 1), curYear()];
+  const tg = evalTargets(Y), done = tg.filter(e => (e.evals || {})[Y]);
+  const dist = Object.fromEntries(EVAL_GRADES.map(g => [g, done.filter(e => e.evals[Y] === g).length]));
+  const avg = done.length ? (done.reduce((n, e) => n + (evalOf(e, Y)?.score || 0), 0) / Math.max(1, done.filter(e => evalOf(e, Y)).length)).toFixed(2) : '-';
+  const off = EVAL_GRADES.filter(g => done.length && Math.abs(dist[g] / done.length * 100 - EVAL_GUIDE[g]) > 5);
+  const adj = done.filter(e => { const d = evalOf(e, Y); return d && d.calc && d.calc !== e.evals[Y]; }).length;
+  const tops = (D.orgs || []).filter(o => !o.parentId);
+  const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+  const distBars = EVAL_GRADES.map(g => { const p = pct(dist[g], done.length);
+    return `<div class="ed-row"><span class="ed-g">${evalBadge(g)}<small>${EVAL_LABEL[g]}</small></span><div class="ed-bar"><i style="width:${p}%"></i><b style="left:${EVAL_GUIDE[g]}%" title="권장 ${EVAL_GUIDE[g]}%"></b></div><span class="ed-n">${dist[g]}명 · ${p}%</span><span class="muted ed-gd">권장 ${EVAL_GUIDE[g]}%</span></div>`; }).join('');
+  const divRows = tops.map(t => { const ids = orgDesc(t.id), es = tg.filter(e => ids.includes(e.orgId)), dn = es.filter(e => (e.evals || {})[Y]);
+    if(!es.length) return '';
+    return `<tr><td style="white-space:nowrap"><b>${esc(t.name)}</b></td>${EVAL_GRADES.map(g => { const n = dn.filter(e => e.evals[Y] === g).length; return `<td class="num">${n ? `${n}<small class="muted"> ${pct(n, dn.length)}%</small>` : '<span class="muted">-</span>'}</td>`; }).join('')}
+      <td class="num" style="white-space:nowrap">${dn.length} / ${es.length}</td><td><div style="display:flex;gap:8px;align-items:center"><div class="bar" style="flex:1"><i style="width:${pct(dn.length, es.length)}%;background:${dn.length === es.length ? 'var(--ok)' : 'var(--pri)'}"></i></div><span class="muted" style="font-size:12px">${pct(dn.length, es.length)}%</span></div></td></tr>`; }).join('');
+  return pageHead('인사평가', `${Y}년 · A~E 5등급 · 5개 기준 가중 점수로 산출하고 조직 간 분포를 보정합니다`,
+      `<div class="seg">${years.map(y => `<button class="${Y === y ? 'on' : ''}" onclick="S.evY='${y}';render()">${y}${y === curYear() ? ' (진행)' : ''}</button>`).join('')}</div><button onclick="showEvalGuide()">${ic('file')}평가 기준</button>`) +
+    `<div class="tiles"><div class="tile"><div class="tl">${ic('user')}평가 대상</div><div class="tv">${tg.length}<small>명</small></div><div class="ts">정규·계약 · ${Y}.7.1 이전 입사자</div></div>
+      <div class="tile"><div class="tl">${ic('check')}평가 완료</div><div class="tv">${done.length}<small>명 · ${pct(done.length, tg.length)}%</small></div><div class="ts">미평가 ${tg.length - done.length}명</div></div>
+      <div class="tile"><div class="tl">${ic('chart')}평균 점수</div><div class="tv">${avg}<small> / 5</small></div><div class="ts">5개 기준 가중 평균</div></div>
+      <div class="tile ${off.length ? 'alert' : ''}"><div class="tl">${ic('alert')}분포 보정</div><div class="tv">${off.length}<small>개 등급</small></div><div class="ts">권장 배분 ±5%p 이탈 · 등급 조정 ${adj}명</div></div></div>
+    <div class="g2"><div class="card"><div class="card-h"><div><h2>등급 분포 vs 권장 배분</h2><p>막대 = 실제 · 세로선 = 권장 배분. 이탈이 크면 캘리브레이션(조직 간 보정) 대상입니다</p></div></div><div class="card-b">${done.length ? distBars : '<div class="empty">평가 완료 인원이 없습니다</div>'}</div></div>
+      <div class="card"><div class="card-h"><div><h2>부문별 분포</h2><p>부문 간 등급 쏠림을 확인합니다</p></div></div><table class="tbl"><thead><tr><th>부문</th>${EVAL_GRADES.map(g => `<th class="num">${g}</th>`).join('')}<th class="num">완료</th><th style="width:120px">진행률</th></tr></thead><tbody>${divRows}</tbody></table></div></div>
+    <div class="card"><div class="toolbar"><select class="sel" onchange="S.evF.org=this.value;render()"><option value="">전체 부문</option>${tops.map(t => `<option value="${t.id}" ${F.org === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>
+      <span class="sp"></span><div class="seg">${[['','전체'],['todo','미평가'],['done','완료'],['adj','등급 조정']].map(([k, l]) => `<button class="${F.st === k ? 'on' : ''}" onclick="S.evF.st='${k}';render()">${l}</button>`).join('')}</div></div>
+    <table class="tbl"><thead><tr><th>이름</th><th>조직</th><th>직급</th>${EVAL_CRIT.map(([, n, w]) => `<th class="num" title="${esc(n)} 가중치 ${w}%">${esc(n.split('·')[0])}<small class="muted"> ${w}</small></th>`).join('')}<th class="num">점수</th><th class="num">산출</th><th class="num">최종</th><th></th></tr></thead><tbody>${evalRows(Y)}</tbody></table></div>`;
+};
+function evalRows(Y){
+  const F = S.evF, ids = F.org ? orgDesc(F.org) : null;
+  const list = evalTargets(Y).filter(e => (!ids || ids.includes(e.orgId))).filter(e => { const g = (e.evals || {})[Y], d = evalOf(e, Y);
+    return !F.st || (F.st === 'todo' ? !g : F.st === 'done' ? !!g : d && d.calc && d.calc !== g); })
+    .sort((a, b) => (!!(a.evals || {})[Y]) - (!!(b.evals || {})[Y]) || orgPath(a.orgId).localeCompare(orgPath(b.orgId)) || GRADES.indexOf(b.grade) - GRADES.indexOf(a.grade));
+  if(!list.length) return `<tr><td colspan="${EVAL_CRIT.length + 7}" class="empty">해당하는 대상자가 없습니다</td></tr>`;
+  const N = S.evN || 50, more = list.length > N ? `<tr><td colspan="${EVAL_CRIT.length + 7}" style="text-align:center"><button class="sm" onclick="S.evN=(S.evN||50)+100;render()">${list.length - N}명 더 보기</button></td></tr>` : '';
+  return list.slice(0, N).map(e => { const d = evalOf(e, Y), g = (e.evals || {})[Y];
+    return `<tr><td><div class="who">${ini(empName(e))}<a class="link" onclick="openEmpPanel('${e.id}')">${esc(empName(e))}</a></div></td><td class="muted" style="font-size:12px">${esc(orgPath(e.orgId).split(' › ').slice(-2).join(' › '))}</td><td>${esc(e.grade)}</td>
+      ${EVAL_CRIT.map(([k]) => `<td class="num">${d ? d.scores[k] : '<span class="muted">-</span>'}</td>`).join('')}<td class="num"><b>${d ? d.score.toFixed(2) : '-'}</b></td><td class="num">${d ? evalBadge(d.calc) : '-'}</td>
+      <td class="num">${evalBadge(g)}${d && d.calc && g && d.calc !== g ? `<span class="muted" title="${esc(d.reason || '')}" style="font-size:11px"> 조정</span>` : ''}</td>
+      <td style="text-align:right"><button class="sm ${g ? '' : 'primary'}" onclick="editEval('${e.id}','${Y}')">${g ? '수정' : '평가'}</button></td></tr>`; }).join('') + more;
+}
+async function editEval(id, Y = S.evY || curYear()){
+  const e = D.employees.find(x => x.id === id), d = evalOf(e, Y) || { scores:{} };
+  const fields = [...EVAL_CRIT.map(([k, n, w, desc]) => ({ key:k, label:`${n} (${w}%)`, type:'select', options:EVAL_SCALE.map(([v, l]) => [String(v), l]), req:true, ph:desc })),
+    { key:'final', label:'최종 등급', type:'select', options:[['', '자동 산출 (점수 기준)'], ...EVAL_GRADES.map(g => [g, `${g} · ${EVAL_LABEL[g]}`])] },
+    { key:'reason', label:'등급 조정 사유 (최종 등급을 바꿀 때 필수)', wide:true }, { key:'comment', label:'평가 의견', type:'textarea', wide:true }];
+  const v = { comment:d.comment || '', reason:d.reason || '', final: d.calc && d.calc !== (e.evals || {})[Y] ? (e.evals || {})[Y] : '' };
+  EVAL_CRIT.forEach(([k]) => v[k] = String(d.scores[k] || 3));
+  const r = await openForm(`${Y}년 인사평가 · ${empName(e)}`, fields, v, { head:`<div class="muted" style="font-size:12px;margin-bottom:10px;line-height:1.6">${esc(orgPath(e.orgId))} · ${esc(e.grade)}<br>5개 기준을 1~5점으로 매기면 가중 점수로 등급이 산출됩니다 (A ≥4.5 · B ≥3.8 · C ≥2.8 · D ≥2.0 · E). 캘리브레이션으로 최종 등급을 바꿀 수 있고, 사유가 남습니다.</div>` });
+  if(!r) return;
+  const scores = Object.fromEntries(EVAL_CRIT.map(([k]) => [k, +r.data[k] || 3])), score = evalScore(scores), calc = scoreGrade(score);
+  const final = r.data.final || calc;
+  if(final !== calc && !r.data.reason){ alert('최종 등급을 산출 등급과 다르게 하려면 조정 사유를 입력하세요.'); return editEval(id, Y); }
+  (e.evalDetail ??= {})[Y] = { scores, score, calc, reason: final !== calc ? r.data.reason : '', comment:r.data.comment, at: ymd(new Date()) };
+  (e.evals ??= {})[Y] = final; D.evalScale = 5; await commit(); toast(`${empName(e)} ${Y}년 평가 ${final} (${score.toFixed(2)}점)`);
+}
+function showEvalGuide(){
+  const dlg = $('#dlg');
+  dlg.innerHTML = `<form method="dialog" style="max-width:760px"><h3>평가 기준</h3>
+    <div class="muted" style="font-size:12.5px;line-height:1.7;margin-bottom:12px">글로벌 컨설팅사 고과에서 범용적으로 쓰이는 역량 신호군(성과·문제해결·주도성·협업·육성)을 제조사 일반 직무에 맞게 정리한 기준입니다. 각 기준을 1~5점으로 평가하고 가중 평균으로 등급을 산출한 뒤, 조직 간 분포를 보정(캘리브레이션)합니다.</div>
+    <table class="tbl"><thead><tr><th>기준</th><th class="num">가중치</th><th>무엇을 보나</th></tr></thead><tbody>${EVAL_CRIT.map(([, n, w, d]) => `<tr><td><b>${esc(n)}</b></td><td class="num">${w}%</td><td style="font-size:12.5px">${esc(d)}</td></tr>`).join('')}</tbody></table>
+    <table class="tbl" style="margin-top:12px"><thead><tr><th>등급</th><th>정의</th><th class="num">점수</th><th class="num">권장 배분</th></tr></thead><tbody>${EVAL_GRADES.map((g, i) => `<tr><td>${evalBadge(g)} <b>${EVAL_LABEL[g]}</b></td><td style="font-size:12.5px">${EVAL_DESC[g]}</td><td class="num">${['4.5 이상','3.8 이상','2.8 이상','2.0 이상','2.0 미만'][i]}</td><td class="num">${EVAL_GUIDE[g]}%</td></tr>`).join('')}</tbody></table>
+    <div class="muted" style="font-size:12px;margin-top:10px">평가 대상: 정규·계약직 중 해당 연도 7월 1일 이전 입사자. 파견근로자는 파견사업주가 평가하므로 대상에서 제외합니다. 정기승진 심사는 최근 2년 최종 등급을 씁니다.</div>
+    <div class="btns"><button class="primary">닫기</button></div></form>`;
+  dlg.showModal();
+}
+
+// ===== 법정의무교육 =====
+LAW.eduSafety = ['산업안전보건법 제29조','근로자 정기 안전보건교육 · 사무직 매반기 6시간, 그 외 매반기 12시간 이상 (시행규칙 별표4)'];
+LAW.eduNew = ['산업안전보건법 제29조','근로자 채용 시 안전보건교육 · 8시간 이상 (단기 기간제·일용직은 시간 단축, 시행규칙 별표4)'];
+LAW.eduHarass = ['남녀고용평등법 제13조','직장 내 성희롱 예방교육 연 1회 이상'];
+LAW.eduDisab = ['장애인고용촉진법 제5조의2','직장 내 장애인 인식개선 교육 연 1회 이상'];
+LAW.eduPriv = ['개인정보보호법 제28조','개인정보취급자에게 정기적으로 필요한 교육 실시'];
+LAW.eduPension = ['퇴직급여법 제32조','퇴직연금제도 가입자에게 매년 1회 이상 교육'];
+LAW.eduDispatch = ['파견법 제35조','파견근로자에 대해서는 사용사업주를 산업안전보건법상 사업주로 봄 → 안전보건교육은 사용사업주가 실시'];
+// 현장직 판단: 소속 부문에 생산라인이 있으면 현장(매반기 12시간), 아니면 사무(6시간)
+const isOffice = e => { const dv = divOf(e.orgId); return !(dv && orgDesc(dv.id).some(i => (orgById(i) || {}).kind === '라인')); };
+const EDU = [
+  { k:'safetyNew', name:'채용 시 안전보건교육', short:'채용 시 안전', law:'eduNew', cycle:'입사 시', hours: () => 8, target: () => true, newOnly:true },
+  { k:'safetyH1', name:'산업안전보건 정기교육 (상반기)', short:'안전 상반기', law:'eduSafety', cycle:'매반기', due:'06-30', from:'01-01', hours: e => isOffice(e) ? 6 : 12, target: () => true },
+  { k:'safetyH2', name:'산업안전보건 정기교육 (하반기)', short:'안전 하반기', law:'eduSafety', cycle:'매반기', due:'12-31', from:'07-01', hours: e => isOffice(e) ? 6 : 12, target: () => true },
+  { k:'harass', name:'직장 내 성희롱 예방교육', short:'성희롱 예방', law:'eduHarass', cycle:'연 1회', due:'12-31', hours: () => 1, target: e => e.type !== '파견' },
+  { k:'disab', name:'장애인 인식개선 교육', short:'장애인 인식', law:'eduDisab', cycle:'연 1회', due:'12-31', hours: () => 1, target: e => e.type !== '파견' },
+  { k:'priv', name:'개인정보보호 교육', short:'개인정보', law:'eduPriv', cycle:'연 1회', due:'12-31', hours: () => 1, target: e => e.type !== '파견' && isOffice(e), note:'개인정보취급자 (사무직)' },
+  { k:'pension', name:'퇴직연금 가입자 교육', short:'퇴직연금', law:'eduPension', cycle:'연 1회', due:'12-31', hours: () => 1, target: e => e.type !== '파견', note:'퇴직연금 가입자 (정규·계약)' }
+];
+const eduDue = (c, Y, e) => c.newOnly ? addDaysTo(e.hiredAt, 7) : `${Y}-${c.due}`;
+// 이수 대상: 과정 대상 고용형태 · 해당 기간에 재직 (반기 과정은 그 반기 안에 재직, 채용 시 교육은 그해 입사자)
+function eduRequired(e, c, Y){
+  if(!c.target(e)) return false;
+  const t = ymd(new Date());
+  if(c.newOnly) return e.hiredAt >= Y + '-01-01' && e.hiredAt <= Y + '-12-31' && e.hiredAt <= t;
+  const from = `${Y}-${c.from || '01-01'}`, due = `${Y}-${c.due}`;
+  if(from > t) return false;
+  const end = due < t ? due : t;
+  return e.hiredAt <= end && (!e.leftAt || e.leftAt > end);
+}
+const eduRec = (Y, k, id) => (((D.edu || {})[Y] || {})[k] || {})[id];
+function eduState(e, c, Y){
+  if(!eduRequired(e, c, Y)) return null;
+  const r = eduRec(Y, c.k, e.id); if(r) return { s:'done', r };
+  const due = eduDue(c, Y, e), d = daysTo(due);
+  return { s: d < 0 ? 'over' : d <= 30 ? 'soon' : 'todo', due, d };
+}
+function eduStats(Y, list = activeEduPeople(Y)){
+  return EDU.map(c => { const st = list.map(e => eduState(e, c, Y)).filter(Boolean);
+    return { c, req: st.length, done: st.filter(x => x.s === 'done').length, over: st.filter(x => x.s === 'over').length, soon: st.filter(x => x.s === 'soon').length }; });
+}
+// 대상 인원: 그해에 한 번이라도 재직한 사람 (퇴직자 이력 포함)
+const activeEduPeople = Y => (D.employees || []).filter(e => e.hiredAt <= Y + '-12-31' && (!e.leftAt || e.leftAt >= Y + '-01-01'));
+const badgeEdu = () => { if(!hasOrg()) return 0; const Y = curYear(); return activeEmps().filter(e => EDU.some(c => eduState(e, c, Y)?.s === 'over')).length; };
+
+MOD_PAGES.opsEdu = () => {
+  if(!hasOrg()) return wsEmpty();
+  const Y = S.edY ??= curYear(), F = S.edF ??= { org:'', c:'', st:'miss' };
+  const people = activeEduPeople(Y), stats = eduStats(Y, people);
+  const req = stats.reduce((n, s) => n + s.req, 0), dn = stats.reduce((n, s) => n + s.done, 0);
+  const overP = people.filter(e => EDU.some(c => eduState(e, c, Y)?.s === 'over')), soonP = people.filter(e => EDU.some(c => eduState(e, c, Y)?.s === 'soon'));
+  const pct = (a, b) => b ? Math.round(a / b * 100) : 100;
+  const leafs = (D.orgs || []).filter(isLeaf).filter(o => people.some(e => e.orgId === o.id));
+  const cell = (a, b) => { if(!b) return '<td class="num muted">-</td>'; const p = pct(a, b); return `<td class="num"><span class="ec ${p >= 100 ? 'ok' : p >= 90 ? 'mid' : 'low'}" title="${a} / ${b}">${p}%</span></td>`; };
+  return pageHead('법정의무교육', `${Y}년 · 법령별 대상자를 자동으로 가리고 이수 여부·기한을 관리합니다`,
+      `<div class="seg">${[String(+curYear() - 1), curYear()].map(y => `<button class="${Y === y ? 'on' : ''}" onclick="S.edY='${y}';render()">${y}</button>`).join('')}</div><button class="primary" onclick="bulkEdu()">${ic('check')}이수 일괄 등록</button>`) +
+    `<div class="tiles"><div class="tile"><div class="tl">${ic('check')}전체 이수율</div><div class="tv">${pct(dn, req)}<small>%</small></div><div class="ts">${dn.toLocaleString()} / ${req.toLocaleString()} 과정·인원</div></div>
+      <div class="tile ${overP.length ? 'alert' : ''}"><div class="tl">${ic('alert')}기한 경과 미이수</div><div class="tv">${overP.length}<small>명</small></div><div class="ts">과태료 대상이 될 수 있음 · 즉시 보충 교육</div></div>
+      <div class="tile"><div class="tl">${ic('cal')}30일 내 마감</div><div class="tv">${soonP.length}<small>명</small></div><div class="ts">연말 마감 과정 미이수자</div></div>
+      <div class="tile"><div class="tl">${ic('user')}대상 인원</div><div class="tv">${people.length}<small>명</small></div><div class="ts">${Y}년 재직 이력 기준 (퇴직자 포함)</div></div></div>
+    <div class="card"><div class="card-h"><div><h2>과정별 이수 현황</h2><p>대상은 고용형태·직무·입사일로 자동 판정합니다 · 파견근로자는 안전보건교육만 사용사업주 대상 ${lawTag('eduDispatch')}</p></div></div>
+    <table class="tbl"><thead><tr><th>과정</th><th>근거</th><th>대상</th><th>주기 · 시간</th><th>마감</th><th class="num">이수</th><th style="width:150px">이수율</th><th class="num">기한 경과</th><th></th></tr></thead><tbody>
+    ${stats.map(({ c, req, done, over }) => `<tr><td><b>${esc(c.name)}</b></td><td>${lawTag(c.law)}</td><td class="muted" style="font-size:12px">${esc(c.note || (c.target({ type:'파견' }) ? '전 직원 (파견 포함)' : '정규·계약'))}</td>
+      <td class="muted" style="font-size:12px">${esc(c.cycle)} · ${c.k.startsWith('safetyH') ? '사무 6h / 현장 12h' : c.hours({}) + 'h'}</td><td class="muted">${c.newOnly ? '입사 후 1주' : Y + '.' + c.due.replace('-', '.')}</td><td class="num" style="white-space:nowrap">${done} / ${req}</td>
+      <td><div style="display:flex;gap:8px;align-items:center"><div class="bar" style="flex:1"><i style="width:${pct(done, req)}%;background:${done >= req ? 'var(--ok)' : 'var(--pri)'}"></i></div><span class="muted" style="font-size:12px">${req ? pct(done, req) + '%' : '-'}</span></div></td>
+      <td class="num">${over ? `<b style="color:var(--danger)">${over}</b>` : '<span class="muted">0</span>'}</td><td style="text-align:right">${req > done ? `<button class="sm" onclick="bulkEdu('${c.k}')">일괄 등록</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
+    <div class="card"><div class="card-h"><div><h2>조직별 이수율</h2><p>셀 = 과정별 이수율 · 초록 100% · 노랑 90% 이상 · 빨강 90% 미만</p></div></div><div style="overflow-x:auto">
+    <table class="tbl"><thead><tr><th>조직</th>${EDU.map(c => `<th class="num">${esc(c.short)}</th>`).join('')}<th class="num">인원</th></tr></thead><tbody>
+    ${leafs.map(o => { const ps = people.filter(e => e.orgId === o.id), st = eduStats(Y, ps);
+      return `<tr><td><span style="font-size:12.5px">${esc(orgPath(o.id).split(' › ').slice(-2).join(' › '))}</span></td>${st.map(s => cell(s.done, s.req)).join('')}<td class="num muted">${ps.filter(e => !e.leftAt || e.leftAt > ymd(new Date())).length}</td></tr>`; }).join('')}</tbody></table></div></div>
+    <div class="card"><div class="toolbar"><b style="font-size:14px">대상자별 이수 현황</b><span class="sp"></span>
+      <select class="sel" onchange="S.edF.org=this.value;render()"><option value="">전체 부문</option>${(D.orgs || []).filter(o => !o.parentId).map(t => `<option value="${t.id}" ${F.org === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>
+      <select class="sel" onchange="S.edF.c=this.value;render()"><option value="">전체 과정</option>${EDU.map(c => `<option value="${c.k}" ${F.c === c.k ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+      <div class="seg">${[['miss','미이수'],['over','기한 경과'],['all','전체']].map(([k, l]) => `<button class="${F.st === k ? 'on' : ''}" onclick="S.edF.st='${k}';render()">${l}</button>`).join('')}</div></div>
+    <table class="tbl"><thead><tr><th>이름</th><th>조직</th><th>구분</th>${EDU.map(c => `<th class="num" style="font-size:11.5px">${esc(c.short)}</th>`).join('')}<th></th></tr></thead><tbody>${eduRows(Y)}</tbody></table></div>`;
+};
+function eduRows(Y){
+  const F = S.edF, ids = F.org ? orgDesc(F.org) : null, cs = F.c ? EDU.filter(c => c.k === F.c) : EDU;
+  const list = activeEduPeople(Y).filter(e => !ids || ids.includes(e.orgId)).map(e => ({ e, st: EDU.map(c => eduState(e, c, Y)) }))
+    .filter(({ st }) => { const sel = st.filter((x, i) => x && cs.includes(EDU[i]));
+      return sel.length && (F.st === 'all' || (F.st === 'over' ? sel.some(x => x.s === 'over') : sel.some(x => x.s !== 'done'))); })
+    .sort((a, b) => b.st.filter(x => x?.s === 'over').length - a.st.filter(x => x?.s === 'over').length || orgPath(a.e.orgId).localeCompare(orgPath(b.e.orgId)));
+  if(!list.length) return `<tr><td colspan="${EDU.length + 4}" class="empty">${F.st === 'all' ? '대상자가 없습니다' : '미이수자가 없습니다'}</td></tr>`;
+  const mark = x => !x ? '<span class="muted">·</span>' : x.s === 'done' ? `<span class="em ok" title="${esc(x.r.date + ' · ' + x.r.hours + 'h · ' + (x.r.method || ''))}">✓</span>` : x.s === 'over' ? `<span class="em over" title="마감 ${esc(x.due)} 경과">경과</span>` : x.s === 'soon' ? `<span class="em soon" title="마감 ${esc(x.due)}">D-${x.d}</span>` : `<span class="em todo" title="마감 ${esc(x.due)}">예정</span>`;
+  const N = S.edN || 50, more = list.length > N ? `<tr><td colspan="${EDU.length + 4}" style="text-align:center"><button class="sm" onclick="S.edN=(S.edN||50)+100;render()">${list.length - N}명 더 보기</button></td></tr>` : '';
+  return list.slice(0, N).map(({ e, st }) => `<tr><td><div class="who">${ini(empName(e))}<a class="link" onclick="openEmpPanel('${e.id}')">${esc(empName(e))}</a></div></td><td class="muted" style="font-size:12px">${esc(orgPath(e.orgId).split(' › ').slice(-2).join(' › '))}${e.leftAt ? ' · 퇴직' : ''}</td><td>${typeBadge(e.type)}</td>
+    ${st.map(x => `<td class="num">${mark(x)}</td>`).join('')}<td style="text-align:right">${st.some(x => x && x.s !== 'done') ? `<button class="sm" onclick="markEdu('${e.id}','${Y}')">이수 처리</button>` : ''}</td></tr>`).join('') + more;
+}
+async function markEdu(id, Y){
+  const e = D.employees.find(x => x.id === id), miss = EDU.filter(c => { const s = eduState(e, c, Y); return s && s.s !== 'done'; });
+  if(!miss.length) return;
+  const r = await openForm(`이수 처리 · ${empName(e)}`, [{ key:'c', label:'과정', type:'select', options:[['*', `미이수 전체 (${miss.length}개)`], ...miss.map(c => [c.k, c.name])] },
+    { key:'date', label:'이수일', type:'date', req:true }, { key:'method', label:'방식', type:'select', options:['집합','온라인','현장(TBM 포함)'] }], { c:'*', date: ymd(new Date()), method:'온라인' });
+  if(!r) return;
+  (r.data.c === '*' ? miss : miss.filter(c => c.k === r.data.c)).forEach(c => setEdu(Y, c, e, r.data.date, r.data.method));
+  await commit(); toast(`${empName(e)} 이수 처리`);
+}
+function setEdu(Y, c, e, date, method){ ((((D.edu ??= {})[Y] ??= {})[c.k] ??= {}))[e.id] = { date, hours: c.hours(e), method }; }
+async function bulkEdu(k){
+  const Y = S.edY || curYear();
+  const r = await openForm('이수 일괄 등록', [{ key:'c', label:'과정', type:'select', req:true, options:EDU.map(c => [c.k, c.name]) },
+    { key:'org', label:'대상 조직', type:'select', options:[['', '전사'], ...(D.orgs || []).map(o => [o.id, orgPath(o.id)])] },
+    { key:'date', label:'이수일', type:'date', req:true }, { key:'method', label:'방식', type:'select', options:['집합','온라인','현장(TBM 포함)'] }],
+    { c: k || 'safetyH2', date: ymd(new Date()), method:'집합' }, { head:`<div class="muted" style="font-size:12px;margin-bottom:10px">선택한 조직의 해당 과정 <b>미이수 대상자</b>를 한 번에 이수 처리합니다. 교육 결과 명단(출석부)과 대조한 뒤 등록하세요.</div>` });
+  if(!r) return;
+  const c = EDU.find(x => x.k === r.data.c), ids = r.data.org ? orgDesc(r.data.org) : null;
+  const list = activeEduPeople(Y).filter(e => (!ids || ids.includes(e.orgId)) && (eduState(e, c, Y) || {}).s && eduState(e, c, Y).s !== 'done');
+  if(!list.length){ toast('미이수 대상자가 없습니다'); return; }
+  if(!confirm(`${c.name} · 미이수 ${list.length}명을 ${r.data.date} 이수로 등록할까요?`)) return;
+  list.forEach(e => setEdu(Y, c, e, r.data.date, r.data.method)); await commit(); toast(`${c.name} ${list.length}명 이수 등록`);
+}
+
+// --- 체험 ② 평가·교육 데이터 (모두 허구)
+function demoEval(e, rnd, y){
+  const g = () => { let s = 0; for(let i = 0; i < 4; i++) s += rnd(); return (s - 2) / 0.577; };   // 근사 정규분포
+  const lat = 3.38 + g() * 0.66;
+  const scores = Object.fromEntries(EVAL_CRIT.map(([k]) => [k, Math.max(1, Math.min(5, Math.round(lat + (rnd() - 0.5) * 1.3)))]));
+  const score = evalScore(scores), calc = scoreGrade(score);
+  let fin = calc, reason = '';
+  if(rnd() < 0.04 && calc !== 'A' && calc !== 'E'){ fin = rnd() < 0.5 ? EVAL_GRADES[EVAL_GRADES.indexOf(calc) - 1] : EVAL_GRADES[EVAL_GRADES.indexOf(calc) + 1]; reason = '부문 간 캘리브레이션 결과 조정'; }
+  (e.evalDetail ??= {})[y] = { scores, score, calc, reason, comment:'', at: y + '-12-20' };
+  (e.evals ??= {})[y] = fin;
+}
+function demoEdu(employees, orgs, rnd){
+  const prev = { all:0.985 }, cur = { safetyNew:0.95, safetyH1:0.965, safetyH2:0.71, harass:0.86, disab:0.83, priv:0.8, pension:0.77 };
+  const edu = {}, t = ymd(new Date()), save = D; D = { employees, orgs };
+  [String(+curYear() - 1), curYear()].forEach(Y => {
+    const rate = Y === curYear() ? cur : null;
+    EDU.forEach(c => employees.forEach(e => {
+      if(!eduRequired(e, c, Y) || rnd() > (rate ? rate[c.k] : prev.all)) return;
+      let date;
+      if(c.newOnly) date = addDaysTo(e.hiredAt, Math.floor(rnd() * 3));
+      else { const from = `${Y}-${c.from || '01-01'}`, due = `${Y}-${c.due}`, end = due < t ? due : t, lo = e.hiredAt > from ? e.hiredAt : from;
+        const span = Math.max(0, daysBetween(lo, end)); date = addDaysTo(lo, Math.floor(rnd() * (span + 1))); }
+      (((edu[Y] ??= {})[c.k] ??= {}))[e.id] = { date, hours: c.hours(e), method: c.k.startsWith('safety') ? (isOffice(e) ? '온라인' : '집합') : '온라인' };
+    }));
+  });
+  D = save; return edu;
+}
+// 이전 형식(S·A·B·C 4등급) 데이터를 A~E 5등급으로 변환
+function migrateEvals(){
+  if(D.evalScale === 5) return false;
+  const map = { S:'A', A:'B', B:'C', C:'D' };
+  (D.employees || []).forEach(e => Object.keys(e.evals || {}).forEach(y => { e.evals[y] = map[e.evals[y]] || e.evals[y]; }));
+  if(D.promo) D.promo.minEval = map[D.promo.minEval] || 'C';
+  D.evalScale = 5; return true;
+}
 
 // 아직 구현 전 화면 (단계별로 교체)
 ['wfDash','wfTO','wfPlan','wfCost','opsPeople','opsMoves','opsPromo','opsReorg','opsFixed','rptMonthly','rptExcel','rptPeople'].forEach(t => {
