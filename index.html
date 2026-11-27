@@ -348,6 +348,10 @@ dialog.cmdk{width:min(680px,94vw);margin-top:12vh;padding:0;overflow:hidden;back
 .rv tr.flag td{background:color-mix(in srgb,#e8c547 14%,transparent)}
 .rv tr.off td{opacity:.45}
 .b-휴직{--c:#b0587e}
+.b-불합격·미채용,.b-지원{--c:#7d7d7d}
+.b-채용{--c:#3d6a94}
+.b-퇴직{--c:#8a5a12}
+.b-인재풀{--c:#6a5fa8}
 .b-계약만료{--c:#5a7fa8}
 
 /* 재직자·계약·서류 */
@@ -429,6 +433,12 @@ dialog.cmdk{width:min(680px,94vw);margin-top:12vh;padding:0;overflow:hidden;back
 .fn .fb i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--pri) 78%,var(--panel));border-radius:8px;transition:width .4s}
 .fn .fb b{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:12.5px;color:var(--on-pri);mix-blend-mode:normal;text-shadow:0 0 6px color-mix(in srgb,var(--pri) 60%,transparent)}
 .fn .fc{font-size:12.5px;font-weight:700;color:var(--pri)}
+
+/* 법령 근거 칩 */
+.law{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:5px;border:1px solid color-mix(in srgb,var(--pri) 35%,var(--line));color:color-mix(in srgb,var(--pri) 80%,var(--text));background:color-mix(in srgb,var(--pri) 6%,transparent);cursor:help;white-space:nowrap;vertical-align:middle;margin-left:4px}
+.law svg{width:10px;height:10px}
+.laws{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.laws .law{margin-left:0}
 </style>
 </head>
 <body>
@@ -464,6 +474,7 @@ dialog.cmdk{width:min(680px,94vw);margin-top:12vh;padding:0;overflow:hidden;back
     <button class="nv" data-tab="applicants" data-ic="user" onclick="goTab('applicants')"><span>지원자</span></button>
     <div class="sec">인사 관리</div>
     <button class="nv" data-tab="staff" data-ic="user" onclick="goTab('staff')"><span>재직자</span><em id="staffDot" hidden></em></button>
+    <button class="nv" data-tab="privacy" data-ic="shield" onclick="goTab('privacy')"><span>서류 보관·파기</span><em id="privDot" hidden></em></button>
     <div class="sec">인사 분석</div>
     <button class="nv" data-tab="analytics" data-ic="chart" onclick="goTab('analytics')"><span>실적 분석</span></button>
     <div class="sec">거래처</div>
@@ -512,6 +523,7 @@ const S = {
   docCat: '',
   panel: null,
   st: { q:'', client:'', f:'' },
+  pv: { f:'due' },
   an: { year: String(new Date().getFullYear()), client: '', view: 'recruit' }
 };
 function empty(){ return { version:1, clients:[], postings:[], schedules:[], applicants:[], applications:[], documents:[] }; }
@@ -671,6 +683,8 @@ const ICONS = {
   import:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3-3 3 3"/>',
   alert:'<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
   chart:'<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
+  scale:'<path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/>',
+  shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
   download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>'
 };
 const ic = (n, s = 16) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[n] || ''}</svg>`;
@@ -688,11 +702,13 @@ function render(){
   document.querySelectorAll('.nv').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
   const n = expiring().filter(d => d.over).length; const dot = $('#alertDot'); dot.textContent = n; dot.hidden = !n;
   const hn = hrAlerts().filter(x => x.days <= 30).length; const sd = $('#staffDot'); sd.textContent = hn; sd.hidden = !hn;
+  const pn = privacyCounts(); const pd = $('#privDot'); pd.textContent = pn.due + pn.reqOver; pd.hidden = !(pn.due + pn.reqOver);
   const id = S.sel[S.tab]; let html;
   if(S.tab === 'dashboard') html = dashboard();
   else if(S.tab === 'calendar') html = calendar();
   else if(S.tab === 'analytics') html = analytics();
   else if(S.tab === 'staff') html = staffList();
+  else if(S.tab === 'privacy') html = privacyPage();
   else if(S.tab === 'postings'){ const p = byId(D.postings, id); html = p ? postingDetail(p) : postingList(); }
   else if(S.tab === 'applicants'){ const x = byId(D.applicants, id); html = x ? applicantDetail(x) : applicantList(); }
   else { const c = byId(D.clients, id); html = c ? clientDetail(c) : clientList(); }
@@ -785,12 +801,12 @@ function postingDetail(p){
 
 // ===== 지원자 =====
 function applicantList(){
-  return pageHead('지원자', `전체 ${D.applicants.length}명`, `<button onclick="ledgerImport()">${ic('import')}인사대장 가져오기</button><button onclick="bulkImport()">${ic('import')}이력서 일괄 등록</button><button class="primary" onclick="editApplicant()">${ic('plus')}지원자 등록</button>`) +
+  return pageHead('지원자', `전체 ${D.applicants.filter(x => !x.destroyedAt).length}명`, `<button onclick="ledgerImport()">${ic('import')}인사대장 가져오기</button><button onclick="bulkImport()">${ic('import')}이력서 일괄 등록</button><button class="primary" onclick="editApplicant()">${ic('plus')}지원자 등록</button>`) +
     `<div class="card"><div class="toolbar"><div class="search">${ic('search')}<input placeholder="이름·연락처·자격증·지역 검색" value="${esc(S.aq)}" oninput="S.aq=this.value;refreshRows()"></div></div>
     <table class="tbl"><thead><tr><th>이름</th><th>연락처</th><th>생년월일</th><th>희망 지역</th><th>자격증</th><th>최근 지원</th><th class="num">서류</th><th>등록일</th></tr></thead><tbody id="rows">${applicantRows()}</tbody></table></div>`;
 }
 function applicantRows(){
-  const xs = D.applicants.filter(x => match(S.aq, [x.name, x.phone, x.certs, x.region, x.career])).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const xs = D.applicants.filter(x => !x.destroyedAt && match(S.aq, [x.name, x.phone, x.certs, x.region, x.career])).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   if(!xs.length) return `<tr><td colspan="8" class="empty">지원자가 없습니다</td></tr>`;
   return xs.map(x => {
     const last = D.applications.filter(a => a.applicantId === x.id).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))[0];
@@ -845,7 +861,11 @@ function applicantBody(x, sub){
           <td style="text-align:right;white-space:nowrap"><button class="sm" onclick="openDoc('${d.id}')">열기</button> <button class="sm danger" onclick="delDoc('${d.id}')">삭제</button></td></tr>`).join('')}</tbody></table>`
         : `<div class="empty" style="border:1px dashed var(--line);border-radius:10px">첨부된 서류가 없습니다<br><br><button class="primary" onclick="uploadDocs('${x.id}')">${ic('upload')}서류 업로드</button></div>`}</div></div>`;
   } else {
+    const rt = retentionOf(x), rq = (x.requests || []).filter(q => !q.doneAt);
     body = infoGrid([['연락처', x.phone], ['생년월일', x.birth], ['희망 지역', x.region], ['자격증', x.certs], ['등록일', day(x.createdAt)]]) +
+      `<div class="block-t">서류 보관</div><div class="memo plain" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${badge(rt.kind)}<span>${esc(rt.basis)}${rt.until ? ' · 만료 ' + esc(rt.until) : ''}</span>${rt.until ? ddBadge(rt.until, 30, 0) : ''}
+        ${rq.map(q => `<span class="badge b-면접">${esc(q.type)} · 기한 ${esc(reqDue(q))}</span>`).join('')}<span class="sp"></span>
+        <button class="sm" onclick="addPrivacyRequest('${x.id}')">반환·삭제 요청 접수</button><button class="sm" onclick="setPoolConsent('${x.id}')">인재풀 동의${x.poolUntil ? ' (~' + esc(x.poolUntil) + ')' : ''}</button></div>` +
       `<div class="block-t">경력</div>${x.career ? `<div class="memo plain">${esc(x.career)}</div>` : '<div class="muted">경력 미입력</div>'}
        <div class="block-t">특이사항 메모</div>${x.memo ? `<div class="memo">${esc(x.memo)}</div>` : '<div class="muted">메모 없음</div>'}`;
   }
@@ -1018,7 +1038,8 @@ async function editPosting(id, presetClient){
     { key:'pay', label:'급여·조건', ph:'예: 시급 10,320원 / 주휴' },
     { key:'status', label:'상태', type:'select', options:P_STATUS },
     { key:'memo', label:'특이사항 메모', type:'textarea', wide:true }
-  ], p || { clientId: presetClient || S.f.client || '' }, p ? { del:'공고 삭제', delConfirm:'공고와 매칭·일정이 함께 삭제됩니다. 삭제할까요?' } : {});
+  ], p || { clientId: presetClient || S.f.client || '' }, { ...(p ? { del:'공고 삭제', delConfirm:'공고와 매칭·일정이 함께 삭제됩니다. 삭제할까요?' } : {}),
+    head:`<div class="muted" style="font-size:12px;margin-bottom:10px">파견 공고는 파견대상업무인지 먼저 확인하세요 (제조업 직접생산공정은 원칙적으로 파견 불가) ${lawTag('dispatchJobs')}${lawTag('jobsAnnex')}</div>` });
   if(!r) return;
   if(r.action === 'delete'){ await removePosting(id); return; }
   if(p) Object.assign(p, r.data);
@@ -1052,7 +1073,7 @@ async function editApplicant(id){
     { key:'career', label:'경력', type:'textarea', wide:true, rows:3 },
     { key:'memo', label:'특이사항 메모', type:'textarea', wide:true, rows:3 }
   ], x || {}, x ? { del:'지원자 삭제', delConfirm:'지원자의 매칭 이력과 서류 파일이 모두 삭제됩니다. 삭제할까요?' } : {
-    head:'<div class="muted" style="font-size:12px;margin-bottom:10px">주민등록번호는 입력하지 마세요. 생년월일만 저장합니다.</div>' });
+    head:`<div class="muted" style="font-size:12px;margin-bottom:10px">주민등록번호는 입력하지 마세요. 생년월일만 저장합니다. ${lawTag('rrn')}</div>` });
   if(!r) return null;
   if(r.action === 'delete'){ await removeApplicant(id); return null; }
   if(x) Object.assign(x, r.data);
@@ -1064,7 +1085,7 @@ async function editApplicant(id){
 function pickApplicants(postingId){
   const p = byId(D.postings, postingId);
   const taken = new Set(D.applications.filter(a => a.postingId === postingId).map(a => a.applicantId));
-  const pool = D.applicants.filter(a => !taken.has(a.id)).sort((a,b) => a.name.localeCompare(b.name,'ko'));
+  const pool = D.applicants.filter(a => !a.destroyedAt && !taken.has(a.id)).sort((a,b) => a.name.localeCompare(b.name,'ko'));
   const dlg = $('#dlg');
   dlg.innerHTML = `<form><h3>지원자 매칭 — ${esc(p.title)}</h3>
     <input id="pq" placeholder="이름·연락처·자격증·지역 검색">
@@ -1119,6 +1140,7 @@ async function setStatus(id, st){
     Object.assign(a, r.data);
   } else if(!HIRED.includes(st)){ a.hiredAt = ''; a.leftAt = ''; a.leftReason = ''; }
   a.maxStage = Math.max(a.maxStage ?? reachedStage(a), STAGE_ORDER[st] ?? -1);
+  if(['불합격','중도이탈','입사'].includes(st)) a.decidedAt = ymd(new Date());
   a.status = st; a.updatedAt = now(); await commit();
 }
 async function setAppField(id, k, v){
@@ -1227,7 +1249,9 @@ function dashboard(){
   const hra = hrAlerts().slice(0, 8);
   const hrHtml = hra.map(x => `<div class="att">${ini(x.ap.name)}<div style="flex:1;min-width:0"><div class="ut"><a class="link" onclick="openPanel('applicant','${x.ap.id}','${x.a.id}','hr')">${esc(x.ap.name)}</a><span class="muted" style="font-weight:400">${esc(x.kind)}</span></div>
     <div class="us">${esc(x.date)}${ddBadge(x.date, 60, 30)} · ${esc(clientName((byId(D.postings, x.a.postingId) || {}).clientId))}</div></div></div>`).join('');
-  const attention = (hra.length || exp.length) ? hrHtml + exp.map(d => { const ap = byId(D.applicants, d.applicantId) || {};
+  const pc = privacyCounts();
+  const pvHtml = (pc.due || pc.reqOver) ? `<div class="att"><span class="ini">${ic('shield', 14)}</span><div style="flex:1"><div class="ut"><a class="link" onclick="goTab('privacy')">채용서류 파기</a></div><div class="us">파기 대상 ${pc.due}명 · 처리 기한 도래 요청 ${pc.reqOver}건</div></div></div>` : '';
+  const attention = (hra.length || exp.length || pvHtml) ? pvHtml + hrHtml + exp.map(d => { const ap = byId(D.applicants, d.applicantId) || {};
     return `<div class="att">${ini(ap.name)}<div style="flex:1;min-width:0"><div class="ut"><a class="link" onclick="openPanel('applicant','${d.applicantId}')">${esc(ap.name)}</a><span class="muted" style="font-weight:400">${esc(d.kind)}</span></div>
       <div class="us">${badge(d.over ? '파기대상' : '7일내')} ${esc(d.expireAt)} · ${esc(d.fileName)}</div>
       <div style="margin-top:8px;display:flex;gap:6px"><button class="sm" onclick="openDoc('${d.id}')">열기</button><button class="sm danger" onclick="delDoc('${d.id}')">삭제</button></div></div></div>`; }).join('')
@@ -1242,7 +1266,7 @@ function dashboard(){
     <div class="dgrid">
       <div class="card"><div class="card-h"><div><h2>진행 공고 현황</h2><p>모집 인원 대비 입사, 상태별 인원</p></div></div><div class="card-b" style="overflow-x:auto;padding:12px 0 6px">${table}</div></div>
       <div>
-        <div class="card"><div class="card-h"><div><h2>확인 필요</h2><p>계약 종료 · 파견 2년 도래 · 복직 · 서류 파기</p></div>${hra.length + exp.length ? `<span class="badge b-면접" style="margin-left:auto">${hra.length + exp.length}건</span>` : ''}</div><div class="card-b">${attention}</div></div>
+        <div class="card"><div class="card-h"><div><h2>확인 필요</h2><p>계약 종료 · 파견 2년 도래 · 복직 · 서류 파기</p></div>${hra.length + exp.length + (pvHtml ? 1 : 0) ? `<span class="badge b-면접" style="margin-left:auto">${hra.length + exp.length + (pvHtml ? 1 : 0)}건</span>` : ''}</div><div class="card-b">${attention}</div></div>
         <div class="card"><div class="card-h"><div><h2>다가오는 일정</h2><p>오늘부터 7일</p></div><a class="link" style="margin-left:auto;font-size:12px" onclick="goTab('calendar')">캘린더 보기</a></div><div class="card-b">${upcoming}</div></div>
       </div>
     </div>`;
@@ -1535,7 +1559,7 @@ function staffList(){
       <div class="search">${ic('search')}<input placeholder="이름·고객사·직무 검색" value="${esc(S.st.q)}" oninput="S.st.q=this.value;refreshRows()"></div>
       <select class="sel" onchange="S.st.client=this.value;refreshRows()"><option value="">전체 고객사</option>${D.clients.slice().sort((a, b) => a.name.localeCompare(b.name, 'ko')).map(c => `<option value="${c.id}" ${S.st.client === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
       <span class="sp"></span><div class="seg">${segs.map(([k, l]) => `<button class="${S.st.f === k ? 'on' : ''}" onclick="S.st.f='${k}';render()">${l}</button>`).join('')}</div></div>
-    <table class="tbl"><thead><tr><th>이름</th><th>고객사 · 직무</th><th>입사일</th><th>근속</th><th>현재 계약</th><th>파견 2년 도래</th><th>서류</th><th>상태</th></tr></thead><tbody id="rows">${staffRows()}</tbody></table></div>`;
+    <table class="tbl"><thead><tr><th>이름</th><th>고객사 · 직무</th><th>입사일</th><th>근속</th><th>현재 계약</th><th>파견 2년 도래${lawTag('dispatch2y')}</th><th>서류</th><th>상태</th></tr></thead><tbody id="rows">${staffRows()}</tbody></table></div>`;
 }
 function staffRows(){
   const rows = activeHires().map(a => ({ a, ap: byId(D.applicants, a.applicantId) || {}, p: byId(D.postings, a.postingId) || {} }))
@@ -1560,13 +1584,13 @@ function hrView(x){
     const chip = (name, val, onclick) => `<button class="dchip ${val === true ? 'on' : val === 'na' ? 'na' : ''}" title="${val === true ? '제출' : val === 'na' ? '해당 없음' : '미제출'} · 눌러서 변경" onclick="${onclick}">${val === true ? '✓ ' : ''}${esc(name)}</button>`;
     return `<div class="hrbox"><div class="hh"><b>${esc(clientName(p.clientId))}</b><span class="muted">${esc(p.title || '')}</span>${a.leftAt ? badge(a.leftReason === '계약만료' ? '계약만료' : '퇴사') : a.onLeave ? badge('휴직') : badge('재직')}<span class="sp"></span><span class="muted" style="font-size:12px">입사 ${esc(a.hiredAt)} · ${esc(tenureCore(a))}</span></div>
       <div class="hstats"><div><small>현재 계약</small>${c ? c.seq + '차 · ~' + esc(c.end || '미정') : '-'}${!a.leftAt && c && c.end ? ddBadge(c.end, 60, 30) : ''}</div>
-        <div><small>파견 2년 도래</small>${esc(lim)}${a.leftAt ? '' : ddBadge(lim)}</div><div><small>서류</small>${dp.done}/${dp.total}${dp.done < dp.total ? ' <span class="dd red">미비 ' + (dp.total - dp.done) + '</span>' : ' <span class="dd">완료</span>'}</div></div>
-      <div class="sub-t">계약 차수</div>
+        <div><small>파견 2년 도래 ${lawTag('dispatch2y')}</small>${esc(lim)}${a.leftAt ? '' : ddBadge(lim)}</div><div><small>서류</small>${dp.done}/${dp.total}${dp.done < dp.total ? ' <span class="dd red">미비 ' + (dp.total - dp.done) + '</span>' : ' <span class="dd">완료</span>'}</div></div>
+      <div class="sub-t">계약 차수 ${lawTag('dispatch2y')}${lawTag('conditions')}${lawTag('noticeTerms')}${lawTag('noticeUser')}</div>
       ${cs.map(k => `<div class="ctr"><span class="sq">${k.seq}차</span><span class="muted" style="font-size:12.5px">${esc(k.start || '?')} ~ ${esc(k.end || '미정')}</span>
         <div class="dchips">${reqDocs(k.seq).map(d => chip(d, (k.docs || {})[d], `toggleDoc('${a.id}',${k.seq},'${d}')`)).join('')}</div>
         <button class="sm" onclick="editContract('${a.id}',${k.seq})">수정</button></div>`).join('')}
       ${a.leftAt ? '' : `<div style="margin-top:8px"><button class="sm" onclick="addContract('${a.id}')">${ic('plus', 13)}계약 갱신 (${(c ? c.seq : 0) + 1}차)</button></div>`}
-      <div class="sub-t">입사 서류</div>
+      <div class="sub-t">입사 서류 ${lawTag('nightWomen')}${lawTag('keep3y')}</div>
       <div class="dchips">${ENTRY_DOCS.map(d => chip(d, (a.docs || {})[d], `toggleDoc('${a.id}',0,'${d}')`)).join('')}</div>
       ${a.leftAt ? '' : `<div class="sub-t">휴직</div>
       <div class="fields" style="grid-template-columns:auto 1fr 1fr 1fr;align-items:end">
@@ -1589,7 +1613,7 @@ async function addContract(appId){
   let end = minusDay(addMonths(start, 12)); const over = lim && lim < start; if(lim && !over && end > lim) end = lim;
   const r = await openForm(`${cs.length + 1}차 계약 (갱신)`, [{ key:'start', label:'시작일', type:'date', req:true }, { key:'end', label:'종료일', type:'date', req:true }], { start, end },
     { head: over ? `<div class="warn" style="margin-bottom:10px">파견 2년 도래일(${esc(lim)})이 이미 지났습니다. 직접고용 전환·파견 종료 여부를 먼저 확인하세요.</div>`
-      : `<div class="muted" style="font-size:12px;margin-bottom:10px">파견 2년 도래일: <b>${esc(lim)}</b> · 기본 종료일은 1년 또는 도래일 중 빠른 날</div>` });
+      : `<div class="muted" style="font-size:12px;margin-bottom:10px">파견 2년 도래일: <b>${esc(lim)}</b> · 기본 종료일은 1년 또는 도래일 중 빠른 날 ${lawTag('dispatch2y')}</div>` });
   if(!r) return;
   if(r.data.end < r.data.start){ alert('종료일이 시작일보다 빠릅니다.'); return; }
   if(lim && r.data.end > lim && !confirm(`종료일이 파견 2년 도래일(${lim})을 넘습니다. 그래도 저장할까요?`)) return;
@@ -1603,6 +1627,143 @@ async function editContract(appId, seq){
   else { if(r.data.end && r.data.end < r.data.start){ alert('종료일이 시작일보다 빠릅니다.'); return; } Object.assign(c, r.data); }
   const l = curContract(a); a.contractEnd = l ? l.end : a.contractEnd; if(seq === 1 && r.action !== 'delete') a.hiredAt = c.start;
   a.updatedAt = now(); await commit();
+}
+
+// ===== 법령 근거 표시 =====
+const LAW = {
+  dispatch2y:['파견법 제6조','근로자파견 기간은 1년 이내, 합의 시 연장해도 총 2년을 넘을 수 없음 (고령자 등 예외)'],
+  dispatchJobs:['파견법 제5조','제조업 직접생산공정업무를 제외하고 시행령 별표1의 업무에 한해 파견 가능 (출산·질병 등 일시적 사유 예외)'],
+  jobsAnnex:['시행령 별표1','근로자파견대상업무: 사무 지원, 고객 관련 사무, 자동차 운전, 건물 청소 등'],
+  conditions:['근로기준법 제17조','근로계약 체결 시 임금·소정근로시간·휴일·연차 등 근로조건을 서면으로 명시·교부'],
+  noticeTerms:['파견법 제26조','파견사업주는 근로자파견 시 파견근로자에게 취업조건을 미리 서면으로 알려야 함'],
+  noticeUser:['파견법 제27조','파견사업주는 근로자파견 시 파견근로자의 성명 등을 사용사업주에게 통지'],
+  nightWomen:['근로기준법 제70조','18세 이상 여성을 오후 10시~오전 6시에 근로시키려면 그 근로자의 동의 필요'],
+  keep3y:['근로기준법 제42조','근로자 명부와 근로계약 등 중요 서류를 3년간 보존'],
+  recruitReturn:['채용절차법 제11조','구직자 반환 청구 시 14일 이내 반환, 반환 청구기간(채용 확정 후 14~180일) 경과 시 파기'],
+  destroy:['개인정보보호법 제21조','보유기간 경과·처리 목적 달성 시 지체 없이 파기'],
+  rrn:['개인정보보호법 제24조의2','법령 근거 없이 주민등록번호 처리 금지 → 생년월일만 저장'],
+  consent:['개인정보보호법 제15조','개인정보 수집·이용은 동의 등 법적 근거가 있어야 함 (인재풀 보관 동의)']
+};
+const lawTag = k => { const [t, d] = LAW[k]; return `<span class="law" title="${esc(t + ' · ' + d)}">${ic('scale', 10)}${esc(t)}</span>`; };
+const lawTags = (...ks) => `<div class="laws">${ks.map(lawTag).join('')}</div>`;
+
+// ===== 채용서류 보관·파기 =====
+// 불합격·미채용: 채용 확정일 + 반환 청구기간(14~180일, 회사 설정) 경과 시 지체 없이 파기 (채용절차법·개인정보보호법)
+// 재직자: 보존 / 퇴직자: 퇴직일부터 3년 보존 (근로기준법) / 인재풀 동의: 동의 기한까지
+const settings = () => (D.settings ??= { returnDays: 180 });
+const addDaysTo = (d, n) => { const x = new Date(d + 'T00:00'); x.setDate(x.getDate() + n); return ymd(x); };
+const OPEN_ST = ['접수','서류검토','면접','합격'];
+function retentionOf(x){
+  const apps = D.applications.filter(a => a.applicantId === x.id), docs = D.documents.filter(d => d.applicantId === x.id).length;
+  if(x.destroyedAt) return { kind:'파기됨', until:'', basis:'파기 완료', docs, locked:true };
+  const hires = apps.filter(a => a.hiredAt);
+  if(hires.length){
+    if(hires.some(a => !a.leftAt)) return { kind:'재직', until:'', basis:'근로기준법 · 재직 중 보존', docs, locked:true };
+    const last = hires.map(a => a.leftAt).sort().pop(), until = addMonths(last, 36);
+    return { kind:'퇴직', basisDate:last, until, basis:'근로기준법 · 퇴직일부터 3년 보존', docs, locked: until > ymd(new Date()) };
+  }
+  if(apps.some(a => OPEN_ST.includes(a.status))) return { kind:'채용 진행', until:'', basis:'채용 진행 중', docs, locked:true };
+  const dec = apps.map(a => a.decidedAt || (a.updatedAt || a.createdAt || '').slice(0, 10)).filter(Boolean).sort().pop() || (x.createdAt || '').slice(0, 10) || ymd(new Date());
+  const until = addDaysTo(dec, settings().returnDays);
+  if(x.poolUntil && x.poolUntil > until) return { kind:'인재풀', basisDate:dec, until:x.poolUntil, basis:'인재풀 보관 동의 기한', docs, locked:false };
+  return { kind: apps.length ? '불합격·미채용' : '지원 이력 없음', basisDate:dec, until, basis:`반환 청구기간 ${settings().returnDays}일 (채용 확정일 기준)`, docs, locked:false };
+}
+const reqDue = r => r.type === '반환 청구' ? addDaysTo(r.at, 14) : r.at;
+function privacyCounts(){
+  const today = ymd(new Date()); let due = 0, soon = 0, reqOpen = 0, reqOver = 0;
+  D.applicants.forEach(x => { if(x.destroyedAt) return; const r = retentionOf(x);
+    if(r.until && !r.locked && r.until <= today) due++; else if(r.until && r.until > today && r.until <= addDaysTo(today, 30)) soon++;
+    (x.requests || []).filter(q => !q.doneAt).forEach(q => { reqOpen++; if(reqDue(q) <= today) reqOver++; }); });
+  return { due, soon, reqOpen, reqOver };
+}
+function privacyPage(){
+  const today = ymd(new Date()), c = privacyCounts(), f = S.pv.f;
+  const rows = D.applicants.filter(x => !x.destroyedAt).map(x => ({ x, r: retentionOf(x), req: (x.requests || []).filter(q => !q.doneAt) }));
+  const list = f === 'due' ? rows.filter(o => o.r.until && !o.r.locked && o.r.until <= today)
+    : f === 'soon' ? rows.filter(o => o.r.until && o.r.until > today && o.r.until <= addDaysTo(today, 30))
+    : f === 'req' ? rows.filter(o => o.req.length)
+    : f === 'keep' ? rows.filter(o => o.r.locked) : [];
+  list.sort((a, b) => (a.r.until || '9').localeCompare(b.r.until || '9'));
+  const logs = D.destructionLog || [];
+  const segs = [['due', `파기 대상 ${c.due}`], ['soon', `30일 내 도래 ${c.soon}`], ['req', `요청 처리 ${c.reqOpen}`], ['keep', '보존 중'], ['log', `파기 기록 ${logs.length}`]];
+  const table = f === 'log' ? (logs.length ? `<table class="tbl"><thead><tr><th>처리일</th><th>대상</th><th>사유</th><th class="num">삭제 파일</th><th>처리 내용</th></tr></thead><tbody>
+      ${logs.slice().reverse().map(l => `<tr><td>${esc(l.at)}</td><td>${esc(l.ref)}</td><td>${esc(l.reason)}</td><td class="num">${l.files}</td><td class="muted">${esc(l.note || '파일 삭제 · 개인정보 익명화')}</td></tr>`).join('')}</tbody></table>`
+      : '<div class="empty">파기 기록이 없습니다</div>')
+    : list.length ? `<table class="tbl"><thead><tr><th>이름</th><th>구분</th><th>기준일</th><th>보관 만료일</th><th>근거</th><th class="num">서류</th><th>요청</th><th></th></tr></thead><tbody>
+      ${list.map(({ x, r, req }) => `<tr><td><div class="who">${ini(x.name)}<a class="link" onclick="openPanel('applicant','${x.id}')">${esc(x.name)}</a></div></td><td>${badge(r.kind)}</td><td class="muted">${esc(r.basisDate || '-')}</td>
+        <td>${r.until ? esc(r.until) + ddBadge(r.until, 30, 0) : '<span class="muted">-</span>'}</td><td class="muted" style="font-size:12px">${esc(r.basis)}</td><td class="num">${r.docs}</td>
+        <td>${req.map(q => `<span class="badge ${reqDue(q) <= today ? 'b-불합격' : 'b-면접'}">${esc(q.type)} ${reqDue(q) <= today ? '기한 도래' : 'D-' + daysTo(reqDue(q))}</span>`).join(' ') || '<span class="muted">-</span>'}</td>
+        <td style="text-align:right;white-space:nowrap">${req.length ? `<button class="sm" onclick="processRequest('${x.id}')">요청 처리</button> ` : ''}${r.locked ? '<span class="muted" style="font-size:12px">보존 의무</span>' : `<button class="sm danger" onclick="destroyApplicant('${x.id}','보관 기한 경과')">파기</button>`}</td></tr>`).join('')}</tbody></table>`
+    : `<div class="empty">${f === 'due' ? '파기할 대상이 없습니다' : '해당하는 인원이 없습니다'}</div>`;
+  return pageHead('서류 보관·파기', `지원자 개인정보와 채용서류의 보관 기한·파기를 관리합니다 ${lawTags('recruitReturn', 'destroy', 'keep3y', 'consent')}`, c.due ? `<button class="danger" onclick="destroyAllDue()">${ic('shield')}파기 대상 ${c.due}명 일괄 파기</button>` : '') +
+    (DEMO ? `<div class="demo-warn">${ic('alert', 15)}체험 모드: 파기해도 실제 파일은 없으며 저장되지 않습니다.</div>` : '') +
+    `<div class="tiles">
+      <div class="tile ${c.due ? 'alert' : ''}"><div class="tl">${ic('shield')}파기 대상</div><div class="tv">${c.due}<small>명</small></div><div class="ts">보관 기한이 지난 인원</div></div>
+      <div class="tile"><div class="tl">${ic('cal')}30일 내 도래</div><div class="tv">${c.soon}<small>명</small></div><div class="ts">곧 파기 대상이 되는 인원</div></div>
+      <div class="tile ${c.reqOver ? 'alert' : ''}"><div class="tl">${ic('alert')}반환·삭제 요청</div><div class="tv">${c.reqOpen}<small>건</small></div><div class="ts">처리 기한 도래 ${c.reqOver}건</div></div>
+      <div class="tile"><div class="tl">${ic('file')}반환 청구기간</div><div class="tv">${settings().returnDays}<small>일</small></div><div class="ts">채용 확정일 기준 · <a class="link" onclick="editRetention()">변경</a></div></div></div>
+    <div class="card"><div class="toolbar"><div class="seg">${segs.map(([k, l]) => `<button class="${f === k ? 'on' : ''}" onclick="S.pv.f='${k}';render()">${l}</button>`).join('')}</div></div>${table}</div>
+    <div class="card"><div class="card-h"><div><h2>보관·파기 기준</h2><p>앱 설정값입니다. 회사 개인정보 처리방침과 법령 원문을 함께 확인하세요</p></div></div><div class="card-b">
+      <table class="tbl boxed"><thead><tr><th>구분</th><th>보관 기한</th><th>근거</th></tr></thead><tbody>
+        <tr><td>불합격·미채용 지원자</td><td>채용 확정일 + 반환 청구기간(14~180일 중 회사가 정해 사전 고지) 경과 후 지체 없이 파기</td><td class="muted">채용절차법 · 개인정보보호법</td></tr>
+        <tr><td>홈페이지·이메일 제출 서류</td><td>반환 의무는 없으나 같은 기한에 삭제</td><td class="muted">개인정보보호법</td></tr>
+        <tr><td>재직자 / 퇴직자</td><td>재직 중 보존 / 퇴직일부터 3년 보존 후 파기</td><td class="muted">근로기준법 (고용에 관한 서류)</td></tr>
+        <tr><td>반환 청구 / 삭제 요구</td><td>반환 청구는 14일 이내 반환, 삭제 요구는 지체 없이 처리 (재직·퇴직 3년 이내는 보존 의무로 보류 안내)</td><td class="muted">채용절차법 · 개인정보보호법</td></tr>
+        <tr><td>인재풀</td><td>별도 동의를 받은 경우 동의한 기한까지 보관</td><td class="muted">개인정보보호법 (동의)</td></tr>
+      </tbody></table></div></div>`;
+}
+async function editRetention(){
+  const r = await openForm('반환 청구기간 설정', [{ key:'returnDays', label:'채용 확정일부터 며칠 (14~180)', type:'number', req:true }], { returnDays: String(settings().returnDays) },
+    { head:'<div class="muted" style="font-size:12px;margin-bottom:10px">회사가 정한 기간을 채용 확정 전에 지원자에게 알려야 합니다. 이 기간이 지나면 파기 대상이 됩니다.</div>' });
+  if(!r) return; const n = Math.round(+r.data.returnDays);
+  if(!(n >= 14 && n <= 180)){ alert('14일에서 180일 사이로 입력하세요.'); return; }
+  settings().returnDays = n; await commit();
+}
+async function addPrivacyRequest(xid){
+  const x = byId(D.applicants, xid);
+  const r = await openForm('반환·삭제 요청 접수 (반환 14일 이내 · 삭제 지체 없이)', [{ key:'type', label:'요청 종류', type:'select', options:['삭제 요구','반환 청구'] }, { key:'at', label:'접수일', type:'date', req:true }, { key:'note', label:'접수 경로 (예: 이메일, 전화)', wide:true }], { at: ymd(new Date()) });
+  if(!r) return; (x.requests ??= []).push({ ...r.data, doneAt:'' }); await commit(); toast(`${r.data.type} 접수 · 처리 기한 ${reqDue(r.data)}`);
+}
+async function setPoolConsent(xid){
+  const x = byId(D.applicants, xid);
+  const r = await openForm('인재풀 보관 동의', [{ key:'poolUntil', label:'동의한 보관 기한 (비우면 동의 철회)', type:'date' }], { poolUntil: x.poolUntil || addMonths(ymd(new Date()), 12) },
+    { head:`<div class="muted" style="font-size:12px;margin-bottom:10px">불합격자 서류를 다음 채용에 쓰려면 별도 동의가 필요합니다. 동의받은 기한까지 파기 대상에서 제외됩니다. ${lawTag('consent')}</div>` });
+  if(!r) return; x.poolUntil = r.data.poolUntil; await commit();
+}
+async function processRequest(xid){
+  const x = byId(D.applicants, xid); const open = (x.requests || []).filter(q => !q.doneAt); if(!open.length) return;
+  const r = retentionOf(x);
+  if(r.locked){
+    if(!confirm(`${x.name}: ${r.basis} 기간이라 파기할 수 없습니다.\n요청을 '보존 의무로 보류 안내'로 처리할까요?`)) return;
+    open.forEach(q => { q.doneAt = ymd(new Date()); q.result = '보존 의무로 보류 안내'; });
+    (D.destructionLog ??= []).push({ at: ymd(new Date()), ref:'#' + x.id.slice(-5), reason: open.map(q => q.type).join('·') + ' 접수', files:0, note:'보존 의무 기간 · 삭제 보류 안내' });
+    await commit(); return;
+  }
+  await destroyApplicant(xid, open.map(q => q.type).join('·') + ' 처리');
+}
+async function destroyApplicant(xid, reason, silent){
+  const x = byId(D.applicants, xid); if(!x || x.destroyedAt) return false;
+  const r = retentionOf(x);
+  if(r.locked){ if(!silent) alert(`${r.basis} 기간이라 파기할 수 없습니다.`); return false; }
+  if(!silent && !confirm(`${x.name}의 서류 ${r.docs}건을 삭제하고 개인정보를 익명화합니다. 되돌릴 수 없습니다.\n(채용 통계용 상태·날짜는 개인을 알 수 없는 형태로 남습니다)`)) return false;
+  const docs = D.documents.filter(d => d.applicantId === xid);
+  if(!DEMO){ for(const d of docs) await removeDocFile(d.path); try{ await (await root.getDirectoryHandle('docs')).removeEntry(xid, { recursive:true }); }catch(e){} }
+  D.documents = D.documents.filter(d => d.applicantId !== xid);
+  const ref = '#' + xid.slice(-5);
+  Object.assign(x, { name:'파기된 지원자 ' + ref, phone:'', birth:'', region:'', certs:'', career:'', memo:'', poolUntil:'', destroyedAt: ymd(new Date()) });
+  (x.requests || []).forEach(q => { if(!q.doneAt){ q.doneAt = ymd(new Date()); q.result = '파기 완료'; } q.note = ''; });
+  D.applications.filter(a => a.applicantId === xid).forEach(a => { a.memo = ''; if(a.leftReason !== '계약만료') a.leftReason = ''; });
+  (D.destructionLog ??= []).push({ at: ymd(new Date()), ref, reason, files: docs.length });
+  if(S.panel?.id === xid) S.panel = null;
+  if(!silent){ await commit(); toast(`${ref} 파기 완료`); }
+  return true;
+}
+async function destroyAllDue(){
+  const today = ymd(new Date());
+  const targets = D.applicants.filter(x => { if(x.destroyedAt) return false; const r = retentionOf(x); return r.until && !r.locked && r.until <= today; });
+  if(!targets.length || !confirm(`보관 기한이 지난 ${targets.length}명의 서류를 삭제하고 개인정보를 익명화합니다. 되돌릴 수 없습니다.`)) return;
+  let n = 0; for(const x of targets) if(await destroyApplicant(x.id, '보관 기한 경과', true)) n++;
+  await commit(); toast(`${n}명 파기 완료`);
 }
 
 // ===== 인사대장(스텝관리대장) 가져오기 =====
@@ -1757,7 +1918,7 @@ function ledgerImport(){
   dlg.innerHTML = `<form><h3>인사대장 가져오기</h3>
     <div class="drop" id="ldrop">스텝관리대장 엑셀(xlsx)을 끌어다 놓거나 <b>클릭해서 선택</b><br>
       <span class="muted" style="font-size:12px">회사마다 다른 양식도 머리글 이름(성명·파견처·계약시작일 등)으로 열을 찾고, 못 찾은 열은 직접 고를 수 있습니다 · 퇴사일·재직상태 열 또는 시트 이름(퇴사)으로 퇴사자 판단 · 분홍 행은 휴직, 노란 표시는 확인 필요<br>
-      <b>주민등록번호는 생년월일만 계산하고 저장하지 않습니다</b> · 계좌번호·급여·이메일·비상연락망은 읽지 않습니다 · 파일은 PC 밖으로 나가지 않습니다</span>
+      <b>주민등록번호는 생년월일만 계산하고 저장하지 않습니다</b> ${lawTag('rrn')} · 계좌번호·급여·이메일·비상연락망은 읽지 않습니다 · 파일은 PC 밖으로 나가지 않습니다</span>
       <input type="file" id="lfile" accept=".xlsx,.xlsm" hidden></div>
     <div id="lrev"></div>
     <div class="btns"><button type="submit" class="primary" id="lsave" disabled>가져오기</button><button type="button" data-a="cancel">취소</button></div></form>`;
@@ -1983,7 +2144,7 @@ function analytics(){
     : `<select class="sel" onchange="S.an.year=this.value;render()">${['all', ...years].map(y => `<option value="${y}" ${Y === y ? 'selected' : ''}>${y === 'all' ? '전체 기간' : y + '년'}</option>`).join('')}</select>`;
   return pageHead('실적 분석', '근속 분석 · 입사일·퇴사일 기준 · 근속율 = 입사 후 N개월 시점에 재직 중이거나 계약을 채운 비율', anTabs() + yearSel) +
     (DEMO ? `<div class="demo-warn">${ic('alert', 15)}체험 모드: 아래 수치는 무작위로 생성한 허구이며, 표시된 기업의 실제 인력·실적과 무관합니다.</div>` : '') + tiles +
-    `<div class="card"><div class="card-h"><div><h2>고객사별 실적</h2><p>${label} 입사자 기준 · 중도퇴사율 = 입사자 중 계약 만료 전 퇴사한 비율 · 계약만료(2년) 퇴사는 근속율에서 완주로 집계</p></div></div><div class="card-b" style="overflow-x:auto;padding:12px 0 6px">${table}</div></div>
+    `<div class="card"><div class="card-h"><div><h2>고객사별 실적</h2><p>${label} 입사자 기준 · 중도퇴사율 = 입사자 중 계약 만료 전 퇴사한 비율 · 계약만료(2년) 퇴사는 근속율에서 완주로 집계 ${lawTag('dispatch2y')}</p></div></div><div class="card-b" style="overflow-x:auto;padding:12px 0 6px">${table}</div></div>
     <div class="card"><div class="card-h"><div><h2>입사월별 근속 코호트</h2><p>같은 달 입사자가 몇 개월 뒤 얼마나 남아 있는지 · 최근 24개 입사월 · 계약만료 퇴사는 재직으로 집계</p></div>
       <select class="sel" style="margin-left:auto" onchange="S.an.client=this.value;render()"><option value="">전체 고객사</option>${D.clients.map(c => `<option value="${c.id}" ${S.an.client === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
       <div class="card-b" style="overflow-x:auto">${heat}</div></div>`;
@@ -2126,7 +2287,17 @@ function startDemo(){
   $('#start').hidden = true; $('#app').hidden = false;
   $('#folderName').innerHTML = ic('folder', 14) + '<span>체험 모드</span>';
   $('#demoTag').innerHTML = `<span class="demo-tag" title="기업명은 지역 예시일 뿐이며, 인물·인원·실적·거래 관계는 모두 허구입니다">체험 모드 · 모든 데이터 허구 · 실제 기업과 무관<button onclick="location.reload()">종료</button></span>`;
+  demoPurge();
   setSave('체험 모드 · 저장 안 됨'); S.tab = 'dashboard'; render();
+}
+// 체험 데이터: 지난 파기 대상은 기한 직후 정기 파기한 것으로 처리 (최근 도래분만 남김)
+async function demoPurge(){
+  const today = ymd(new Date()), cut = addDaysTo(today, -12);
+  const old = D.applicants.filter(x => { const r = retentionOf(x); return r.until && !r.locked && r.until <= cut && !(x.requests || []).length; })
+    .map(x => ({ x, until: retentionOf(x).until })).sort((a, b) => a.until.localeCompare(b.until));
+  for(const { x, until } of old){ if(await destroyApplicant(x.id, '보관 기한 경과 (정기 파기)', true)){ const l = D.destructionLog[D.destructionLog.length - 1]; l.at = addDaysTo(until, 1 + (until.charCodeAt(9) % 3)); x.destroyedAt = l.at; } }
+  if(D.destructionLog) D.destructionLog.sort((a, b) => a.at.localeCompare(b.at));
+  render();
 }
 function demoData(){
   let seed = 20261126; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -2186,7 +2357,13 @@ function demoData(){
       }
     }
   }
-  return { version:1, clients, postings, schedules, applicants, applications, documents:[] };
+  applications.forEach(a => { if(['불합격','중도이탈'].includes(a.status) && !a.hiredAt){ const d = new Date(a.createdAt); d.setDate(d.getDate() + 14); a.decidedAt = ymd(d); } });
+  const rej = applicants.filter(x => applications.some(a => a.applicantId === x.id && a.status === '불합격'));
+  const recentRej = rej.filter(x => (applications.find(a => a.applicantId === x.id).decidedAt || '') > addDaysTo(today, -120));
+  if(recentRej[0]) recentRej[0].requests = [{ type:'삭제 요구', at:addDaysTo(today, -2), note:'이메일', doneAt:'' }];
+  if(recentRej[1]) recentRej[1].requests = [{ type:'반환 청구', at:addDaysTo(today, -3), note:'전화', doneAt:'' }];
+  if(recentRej[2]) recentRej[2].poolUntil = addMonths(today, 6);
+  return { version:1, clients, postings, schedules, applicants, applications, documents:[], settings:{ returnDays:180 } };
 }
 
 // ===== 실행 화면: three.js 3D 로고 (실패 시 2D 회전) =====
