@@ -502,6 +502,25 @@ dialog.cmdk{width:min(680px,94vw);margin-top:12vh;padding:0;overflow:hidden;back
 .seg.sm2 button{padding:3px 9px;font-size:12px}
 .promo-wrap .tbl td,.promo-wrap .tbl th{white-space:nowrap}
 .promo-wrap .card-b{max-height:none !important}
+
+/* 보고·분석 */
+.report{background:#fff;color:#1f1d1b;border:1px solid var(--line);border-radius:14px;padding:36px 40px;max-width:980px;margin:0 auto 20px}
+.report h1{font-size:24px;margin:2px 0 0}.report h2{font-size:15px;margin:24px 0 10px;padding-bottom:6px;border-bottom:2px solid #b0603f;color:#2e2a27}
+.rp-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid #e4dfd9;padding-bottom:14px}
+.rp-co{font-size:12px;color:#78716b;font-weight:600}.rp-meta{font-size:12px;color:#78716b;text-align:right;line-height:1.6}
+.rp-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
+.rp-kpi div{border:1px solid #e4dfd9;border-radius:10px;padding:12px 14px}.rp-kpi span{display:block;font-size:11.5px;color:#78716b}.rp-kpi b{display:block;font-size:20px;margin-top:4px}.rp-kpi small{font-size:11.5px;color:#78716b}
+.rp-ul{margin:0;padding-left:18px;line-height:1.85;font-size:13.5px}
+.rp-t{width:100%;border-collapse:collapse;font-size:13px}.rp-t th{background:#f6efe9;font-weight:600;font-size:12px}.rp-t th,.rp-t td{border:1px solid #e4dfd9;padding:6px 8px;text-align:center}.rp-t td:first-child{text-align:left}
+.rp-t .neg{color:#b4433d;font-weight:700}.rp-t .sum td{font-weight:700;background:#faf7f4}
+.rp-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}.rp-foot{margin-top:26px;font-size:11px;color:#9a938c;border-top:1px solid #e4dfd9;padding-top:10px}
+.report .legend{color:#78716b}
+@media print{body{background:#fff}.modbar,.side,#panel,.ph,.demo-warn,.toast{display:none !important}.body2{display:block}#view{padding:0;max-width:none}.report{border:none;padding:0;max-width:none}#app{display:block}}
+.xgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.xs{border:1px solid var(--line);border-radius:12px;padding:14px 16px}.xs-h{display:flex;gap:6px;align-items:center;font-size:14px}.xs .us{margin:6px 0 10px;line-height:1.5}
+.xs-c{display:flex;flex-wrap:wrap;gap:4px}.xs-c span{font-size:11px;background:var(--soft2);border-radius:4px;padding:2px 6px;color:var(--sub)}
+.hist{display:flex;align-items:flex-end;gap:12px;height:170px;padding-top:10px}.hist div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px}
+.hist i{display:block;width:100%;max-width:56px;background:var(--pri);border-radius:6px 6px 0 0;opacity:.85}.hist span{color:var(--sub);font-size:11.5px}
 </style>
 </head>
 <body>
@@ -3142,6 +3161,170 @@ async function convertRegular(id){ const e = D.employees.find(x => x.id === id);
 async function endFixed(id){ const e = D.employees.find(x => x.id === id);
   const r = await openForm(e.type === '파견' ? '파견 종료' : '계약 종료', [{ key:'date', label:'종료일', type:'date', req:true }, { key:'note', label:'사유' }], { date: e.contractEnd || ymd(new Date()), note: e.type === '파견' ? '파견기간 만료' : '계약만료' }); if(!r) return;
   applyMove(e, { kind:'퇴직', date:r.data.date, note:r.data.note }); await commit(); }
+
+// ===== 보고·분석 · Reporting =====
+const divOf = id => { let o = orgById(id); while(o && o.parentId) o = orgById(o.parentId); return o; };
+function monthStats(ym){
+  const [y, m] = ym.split('-').map(Number), ms = `${ym}-01`, me = ymd(new Date(y, m, 0)), at = me < ymd(new Date()) ? me : ymd(new Date());
+  const act = activeEmps(at), prev = activeEmps(minusDay(ms));
+  const inn = (D.employees || []).filter(e => e.hiredAt >= ms && e.hiredAt <= me), out = (D.employees || []).filter(e => e.leftAt && e.leftAt >= ms && e.leftAt <= me);
+  return { ym, at, act, prev, inn, out };
+}
+function turnover(fromD, toD, filt = () => true){
+  const left = (D.employees || []).filter(e => e.leftAt && e.leftAt >= fromD && e.leftAt <= toD && filt(e));
+  const avg = (activeEmps(fromD).filter(filt).length + activeEmps(toD).filter(filt).length) / 2;
+  const vol = left.filter(e => !/계약만료|정년|파견기간/.test(e.leftReason || ''));
+  return { left: left.length, vol: vol.length, avg, rate: avg ? left.length / avg * 100 : 0, vrate: avg ? vol.length / avg * 100 : 0 };
+}
+MOD_PAGES.rptMonthly = () => {
+  if(!hasOrg()) return wsEmpty();
+  const nowYM = ymd(new Date()).slice(0, 7), ym = S.rptYM || nowYM;
+  const months = Array.from({ length:6 }, (_, k) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - k); return ymd(d).slice(0, 7); });
+  const st = monthStats(ym), rows = toRows(), leaf = rows.filter(r => r.leaf), tops = rows.filter(r => !r.o.parentId);
+  const to = leaf.reduce((n, r) => n + r.to, 0), cs = costSeries(ym.slice(0, 4)), mi = +ym.slice(5) - 1;
+  const ytdA = cs.actual.slice(0, mi + 1).reduce((n, v) => n + (v || 0), 0), ytdB = cs.bud.slice(0, mi + 1).reduce((n, v) => n + v, 0);
+  const yEnd = cs.actual.reduce((n, v) => n + (v || 0), 0) + cs.forecast.reduce((n, v) => n + (v || 0), 0), yBud = cs.bud.reduce((n, v) => n + v, 0);
+  const t12 = turnover(addMonths(st.at, -12), st.at), fx = fixedDue().filter(x => x.days <= 90), plans = (D.linePlans || {})[planYear()] || {};
+  const pending = Object.entries(plans).filter(([, p]) => p.status !== '확정'), planD = Object.entries(plans).reduce((n, [id, p]) => n + lineReq(p) - toTotal(orgById(id)), 0);
+  const short = leaf.filter(r => r.gap < 0).sort((a, b) => a.gap - b.gap);
+  const issues = [
+    short.length && `정원 대비 ${short.reduce((n, r) => n - r.gap, 0)}명 부족 (${short.slice(0, 3).map(r => r.o.name.replace(/\s*\(.+\)/, '') + ' ' + r.gap).join(', ')}${short.length > 3 ? ' 외' : ''}) · 진행 중 채용 ${leaf.reduce((n, r) => n + r.opening, 0)}명`,
+    `인건비 누계 ${won(ytdA)} (예산 대비 ${(ytdA / ytdB * 100).toFixed(1)}%) · 연말 전망 ${won(yEnd)}로 연간 예산 ${yEnd > yBud ? '초과' : '이내'} (${yEnd - yBud >= 0 ? '+' : ''}${won(yEnd - yBud)})`,
+    fx.length && `기간제·파견 2년 도래 90일 이내 ${fx.length}명 (계약 ${fx.filter(x => x.e.type === '계약').length} · 파견 ${fx.filter(x => x.e.type === '파견').length}) → 전환·종료 의사결정 필요`,
+    `${planYear()} 라인 인력계획 순증 ${planD >= 0 ? '+' : ''}${planD}명 · 협의 중 ${pending.length}개 라인 (${pending.map(([id, p]) => orgById(id).name.split(' ')[0] + ' ' + p.status).join(', ') || '없음'})`,
+    `최근 12개월 이직률 ${t12.rate.toFixed(1)}% (자발적 ${t12.vrate.toFixed(1)}%) · 이번 달 입사 ${st.inn.length}명 / 퇴직 ${st.out.length}명`
+  ].filter(Boolean);
+  return pageHead('월간 인력운영 보고서', '경영진 보고용 · 인쇄하거나 PDF로 저장하세요', `<select class="sel" onchange="S.rptYM=this.value;render()">${months.map(m => `<option value="${m}" ${m === ym ? 'selected' : ''}>${m.replace('-', '년 ')}월</option>`).join('')}</select><button class="primary" onclick="window.print()">${ic('download')}인쇄 · PDF</button>`) +
+    `<div class="report"><div class="rp-head"><div><div class="rp-co">${esc((D.company || {}).name || '')}</div><h1>${ym.replace('-', '년 ')}월 인력운영 보고</h1></div><div class="rp-meta">기준일 ${st.at}<br>작성 인력운영${DEMO ? '<br><b>체험용 허구 데이터</b>' : ''}</div></div>
+      <div class="rp-kpi">${[['현원 / 정원', `${st.act.length} / ${to}명`, `충원율 ${(st.act.length / to * 100).toFixed(1)}%`], ['전월 대비', `${st.act.length - st.prev.length >= 0 ? '+' : ''}${st.act.length - st.prev.length}명`, `입사 ${st.inn.length} · 퇴직 ${st.out.length}`],
+        ['인건비 누계', won(ytdA), `예산 대비 ${(ytdA / ytdB * 100).toFixed(1)}%`], ['12개월 이직률', t12.rate.toFixed(1) + '%', `자발적 ${t12.vrate.toFixed(1)}%`]].map(([a, b, c]) => `<div><span>${a}</span><b>${b}</b><small>${c}</small></div>`).join('')}</div>
+      <h2>1. 핵심 요약</h2><ul class="rp-ul">${issues.map(i => `<li>${esc(i)}</li>`).join('')}</ul>
+      <h2>2. 부문별 인원 현황</h2><table class="rp-t"><thead><tr><th>부문</th><th>정원</th><th>현원</th><th>과부족</th><th>정규</th><th>계약</th><th>파견</th><th>채용 진행</th></tr></thead><tbody>
+        ${tops.map(r => `<tr><td>${esc(r.o.name)}</td><td>${r.to}</td><td>${r.cur}</td><td class="${r.gap < 0 ? 'neg' : ''}">${r.gap > 0 ? '+' : ''}${r.gap}</td>${r.byType.map(n => `<td>${n}</td>`).join('')}<td>${r.opening}</td></tr>`).join('')}
+        <tr class="sum"><td>합계</td><td>${to}</td><td>${st.act.length}</td><td>${st.act.length - to}</td>${EMP_TYPES.map(t => `<td>${st.act.filter(e => e.type === t).length}</td>`).join('')}<td>${leaf.reduce((n, r) => n + r.opening, 0)}</td></tr></tbody></table>
+      <div class="rp-2"><div><h2>3. 인건비 (${ym.slice(0, 4)})</h2>${costChart(cs, 170)}</div><div><h2>4. 인원 추이 (12개월)</h2>${hcChart(hcTrend())}</div></div>
+      <h2>5. 다음 달 실행 과제</h2><ul class="rp-ul">${[short.length && `부족 인원 상위 조직 채용 요청 처리 (${short.slice(0, 2).map(r => r.o.name.replace(/\s*\(.+\)/, '')).join(', ')})`, fx.filter(x => x.days <= 30).length && `30일 내 2년 도래 ${fx.filter(x => x.days <= 30).length}명 전환·종료 결정`, pending.length && `${planYear()} 라인 TO 협의 완료 (${pending.length}개 라인)`, D.promo && !D.promo.done && `${D.promo.date.slice(0, 4)} 정기승진 심사·확정 (기준일 ${D.promo.date})`].filter(Boolean).map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+      <div class="rp-foot">HROOT 자동 생성 · 수치는 앱 데이터 기준이며 인건비는 조직 단위 집계(가산율 ${Math.round((LOAD() - 1) * 100)}% 가정)</div></div>`;
+};
+
+// --- Excel(.xlsx) 내보내기: RAW 원장 + SUMIFS 집계 + 검증 패널
+const CRC = (() => { const t = new Uint32Array(256); for(let n = 0; n < 256; n++){ let c = n; for(let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for(let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipStore(files){
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  files.forEach(([name, text]) => { const nb = enc.encode(name), db = typeof text === 'string' ? enc.encode(text) : text, crc = crc32(db);
+    const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint32(14, crc, true); h.setUint32(18, db.length, true); h.setUint32(22, db.length, true); h.setUint16(26, nb.length, true);
+    parts.push(new Uint8Array(h.buffer), nb, db);
+    const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint32(16, crc, true); c.setUint32(20, db.length, true); c.setUint32(24, db.length, true); c.setUint16(28, nb.length, true); c.setUint32(42, off, true);
+    cen.push(new Uint8Array(c.buffer), nb); off += 30 + nb.length + db.length; });
+  const cs = cen.reduce((n, a) => n + a.length, 0), e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, new Uint8Array(e.buffer)], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+const xesc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const colL = i => { let s = '', n = i + 1; while(n){ s = String.fromCharCode(65 + (n - 1) % 26) + s; n = Math.floor((n - 1) / 26); } return s; };
+// 셀: 숫자 | 문자열 | {f:'수식'} | {v, s:스타일}
+function sheetXml(rows, widths = []){
+  const cell = (v, r, c) => { const ref = colL(c) + (r + 1); let st = 0; if(v && typeof v === 'object' && 's' in v){ st = v.s; v = v.v; }
+    if(v == null || v === '') return st ? `<c r="${ref}" s="${st}"/>` : '';
+    if(typeof v === 'object' && v.f) return `<c r="${ref}"${st ? ` s="${st}"` : ''}><f>${xesc(v.f)}</f></c>`;
+    if(typeof v === 'number') return `<c r="${ref}"${st ? ` s="${st}"` : ''}><v>${v}</v></c>`;
+    return `<c r="${ref}" t="inlineStr"${st ? ` s="${st}"` : ''}><is><t xml:space="preserve">${xesc(v)}</t></is></c>`; };
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+    ${widths.length ? `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>` : ''}<sheetData>${rows.map((row, r) => `<row r="${r + 1}">${row.map((v, c) => cell(v, r, c)).join('')}</row>`).join('')}</sheetData></worksheet>`;
+}
+function buildXlsx(){
+  const today = ymd(new Date()), Y = curYear(), H = v => ({ v, s:1 });
+  const leafs = (D.orgs || []).filter(isLeaf);
+  // RAW 원장 (long format)
+  const rawE = [['사번','이름','부문','조직','직급','고용형태','입사일','퇴직일','재직여부'].map(H),
+    ...(D.employees || []).map(e => [e.id, empName(e), (divOf(e.orgId) || {}).name || '', (orgById(e.orgId) || {}).name || '', e.grade, e.type, e.hiredAt, e.leftAt || '', (!e.leftAt || e.leftAt > today) && e.hiredAt <= today ? '재직' : '퇴직'])];
+  const rawT = [['부문','조직','고용형태','정원'].map(H), ...leafs.flatMap(o => EMP_TYPES.map(t => [(divOf(o.id) || {}).name || o.name, o.name, t, +(o.to || {})[t] || 0]))];
+  const cs = costSeries(Y), rawC = [['연월','부문','조직','구분','금액(만원)'].map(H)];
+  leafs.forEach(o => { const c = costSeries(Y, [o.id]), dv = (divOf(o.id) || {}).name || o.name;
+    for(let m = 0; m < 12; m++){ const ym = `${Y}-${pad(m + 1)}`; rawC.push([ym, dv, o.name, '예산', c.bud[m]]); if(c.actual[m] != null) rawC.push([ym, dv, o.name, '실적', c.actual[m]]); if(c.forecast[m] != null) rawC.push([ym, dv, o.name, '전망', c.forecast[m]]); } });
+  // 집계: 부문별 (모두 수식)
+  const divs = (D.orgs || []).filter(o => !o.parentId).map(o => o.name), n = divs.length, E = "'RAW_임직원'", T = "'RAW_정원'", C = "'RAW_인건비'";
+  const sum = [['부문','정원','현원','과부족','정규','계약','파견','인건비 예산(연)','인건비 실적(누계)','인건비 전망(남은 달)','연말 전망','예산 대비'].map(H)];
+  divs.forEach((d, i) => { const r = i + 2;
+    sum.push([d, { f:`SUMIFS(${T}!$D:$D,${T}!$A:$A,$A${r})` }, { f:`COUNTIFS(${E}!$C:$C,$A${r},${E}!$I:$I,"재직")` }, { f:`C${r}-B${r}` },
+      ...EMP_TYPES.map(t => ({ f:`COUNTIFS(${E}!$C:$C,$A${r},${E}!$F:$F,"${t}",${E}!$I:$I,"재직")` })),
+      { f:`SUMIFS(${C}!$E:$E,${C}!$B:$B,$A${r},${C}!$D:$D,"예산")` }, { f:`SUMIFS(${C}!$E:$E,${C}!$B:$B,$A${r},${C}!$D:$D,"실적")` }, { f:`SUMIFS(${C}!$E:$E,${C}!$B:$B,$A${r},${C}!$D:$D,"전망")` }, { f:`I${r}+J${r}` }, { v:{ f:`IFERROR(K${r}/H${r},0)` }, s:2 }]); });
+  const tr = n + 2; sum.push([H('합계'), ...'BCDEFGHIJK'.split('').map(c => ({ v:{ f:`SUM(${c}2:${c}${n + 1})` }, s:1 })), { v:{ f:`IFERROR(K${tr}/H${tr},0)` }, s:2 }]);
+  // 검증 패널: 원천 합계 대조 · 하위 대조 · 100% 비중
+  const act = activeEmps(), toSum = leafs.reduce((k, o) => k + toTotal(o), 0), aSum = rawC.slice(1).filter(r => r[3] === '실적').reduce((k, r) => k + r[4], 0);
+  const ver = [['검증 항목','앱 기준값','파일 계산값','결과'].map(H),
+    ['① 원천 대조: 재직 인원', act.length, { f:`COUNTIF(${E}!$I:$I,"재직")` }, { f:'IF(B2=C2,"일치","불일치")' }],
+    ['① 원천 대조: 전사 정원', toSum, { f:`SUM(${T}!$D:$D)` }, { f:'IF(B3=C3,"일치","불일치")' }],
+    ['① 원천 대조: 인건비 실적 누계', aSum, { f:`SUMIFS(${C}!$E:$E,${C}!$D:$D,"실적")` }, { f:'IF(ABS(B4-C4)<1,"일치","불일치")' }],
+    ['② 하위 대조: 부문 현원 합 = 전사 재직', { f:`COUNTIF(${E}!$I:$I,"재직")` }, { f:`'집계'!C${tr}` }, { f:'IF(B5=C5,"일치","불일치")' }],
+    ['② 하위 대조: 고용형태 합 = 현원', { f:`'집계'!C${tr}` }, { f:`'집계'!E${tr}+'집계'!F${tr}+'집계'!G${tr}` }, { f:'IF(B6=C6,"일치","불일치")' }],
+    ['③ 100% 비중: 고용형태 구성비 합계', 1, { v:{ f:`('집계'!E${tr}+'집계'!F${tr}+'집계'!G${tr})/'집계'!C${tr}` }, s:2 }, { f:'IF(ROUND(C7,6)=1,"일치","불일치")' }],
+    [], ['※ 앱 기준값은 내보내기 시점의 앱 계산값, 파일 계산값은 RAW 시트에서 수식으로 다시 계산한 값입니다.']];
+  const files = [
+    ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${[1,2,3,4,5].map(i => `<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${['집계','검증','RAW_임직원','RAW_정원','RAW_인건비'].map((s, i) => `<sheet name="${s}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets><calcPr fullCalcOnLoad="1"/></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${[1,2,3,4,5].map(i => `<Relationship Id="rId${i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i}.xml"/>`).join('')}<Relationship Id="rId6" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="10"/><name val="맑은 고딕"/></font><font><b/><sz val="10"/><name val="맑은 고딕"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF3E7E0"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/><xf fontId="1" fillId="2" applyFont="1" applyFill="1"/><xf numFmtId="10" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ['xl/worksheets/sheet1.xml', sheetXml(sum, [16, 8, 8, 8, 8, 8, 8, 16, 16, 18, 14, 10])],
+    ['xl/worksheets/sheet2.xml', sheetXml(ver, [36, 14, 14, 10])],
+    ['xl/worksheets/sheet3.xml', sheetXml(rawE, [10, 10, 14, 20, 8, 10, 12, 12, 10])],
+    ['xl/worksheets/sheet4.xml', sheetXml(rawT, [14, 20, 10, 8])],
+    ['xl/worksheets/sheet5.xml', sheetXml(rawC, [10, 14, 20, 8, 12])]
+  ];
+  return { blob: zipStore(files), counts: { emp: rawE.length - 1, to: rawT.length - 1, cost: rawC.length - 1 } };
+}
+async function downloadXlsx(){
+  const { blob } = buildXlsx(), name = `인력운영_${ymd(new Date()).replace(/-/g, '')}.xlsx`;
+  if('showSaveFilePicker' in window){ try{ const fh = await showSaveFilePicker({ suggestedName:name, types:[{ description:'Excel', accept:{ 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx'] } }] }); const w = await fh.createWritable(); await w.write(blob); await w.close(); toast('Excel 파일을 저장했습니다'); return; }catch(e){ if(e.name === 'AbortError') return; } }
+  const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 3000);
+}
+MOD_PAGES.rptExcel = () => {
+  if(!hasOrg()) return wsEmpty();
+  const c = buildXlsx().counts;
+  const sheet = (n, d, cols) => `<div class="xs"><div class="xs-h">${ic('file', 14)}<b>${n}</b></div><div class="us">${d}</div><div class="xs-c">${cols.map(x => `<span>${x}</span>`).join('')}</div></div>`;
+  return pageHead('Excel 내보내기', '경영진 보고·추가 분석용 .xlsx · RAW 원장 + 수식 집계 + 검증 패널', `<button class="primary" onclick="downloadXlsx()">${ic('download')}인력운영 .xlsx 내려받기</button>`) +
+    `<div class="card pad"><div class="xgrid">
+      ${sheet('집계', '부문별 정원·현원·고용형태·인건비 — 모두 SUMIFS / COUNTIFS 수식이라 RAW를 고치면 따라 바뀝니다', ['부문','정원','현원','과부족','정규·계약·파견','예산','실적','전망','예산 대비'])}
+      ${sheet('검증', '① 원천 합계 대조 ② 하위 합계 대조 ③ 100% 비중 체크 — 결과 열에 일치/불일치 표시', ['재직 인원','전사 정원','인건비 실적','부문 합 = 전사','고용형태 합 = 현원','구성비 = 100%'])}
+      ${sheet('RAW_임직원', `한 행 = 한 사람 (${c.emp}행) · 월이 늘어도 열이 늘지 않는 세로형 원장`, ['사번','이름','부문','조직','직급','고용형태','입사일','퇴직일','재직여부'])}
+      ${sheet('RAW_정원', `조직 × 고용형태 (${c.to}행)`, ['부문','조직','고용형태','정원'])}
+      ${sheet('RAW_인건비', `연월 × 조직 × 구분(예산·실적·전망) (${c.cost}행)`, ['연월','부문','조직','구분','금액'])}
+    </div><div class="memo plain" style="margin-top:16px;font-size:12.5px;line-height:1.7">설계 원칙 · 가로로 월 열을 늘리지 않고 세로형 RAW 원장에 쌓은 뒤 SUMIFS로 집계합니다 · 집계 숫자를 직접 입력하지 않으므로 RAW와 어긋날 수 없습니다 · 검증 시트가 원천과 집계를 매번 대조합니다 · 개인 급여는 내보내지 않고 조직 단위 인건비만 포함합니다</div></div>`;
+};
+
+// --- 이직·근속 분석
+MOD_PAGES.rptPeople = () => {
+  if(!hasOrg()) return wsEmpty();
+  const today = ymd(new Date()), from = addMonths(today, -12), all = turnover(from, today);
+  const tops = (D.orgs || []).filter(o => !o.parentId);
+  const byDiv = tops.map(o => { const ids = orgDesc(o.id); return { o, t: turnover(from, today, e => ids.includes(e.orgId)) }; });
+  const byType = EMP_TYPES.map(t => ({ t, v: turnover(from, today, e => e.type === t) }));
+  const hires = (D.employees || []).filter(e => e.hiredAt >= addMonths(today, -36) && e.hiredAt <= addMonths(today, -12));
+  const early = hires.filter(e => e.leftAt && e.leftAt < addMonths(e.hiredAt, 12));
+  const act = activeEmps(), bins = [[0, 1], [1, 3], [3, 5], [5, 10], [10, 15], [15, 99]];
+  const dist = bins.map(([a, b]) => act.filter(e => { const y = yearsBetween(e.hiredAt, today); return y >= a && y < b; }).length), dmax = Math.max(...dist);
+  const reasons = {}; (D.employees || []).filter(e => e.leftAt && e.leftAt >= from && e.leftAt <= today).forEach(e => reasons[e.leftReason || '미기재'] = (reasons[e.leftReason || '미기재'] || 0) + 1);
+  const rmax = Math.max(1, ...Object.values(reasons));
+  const src = {}; (D.employees || []).filter(e => e.applicantId && e.hiredAt <= addMonths(today, -12)).forEach(e => { const a = D.applications.find(x => x.employeeId === e.id || (x.applicantId === e.applicantId && x.hiredAt)); const s = (a && a.source) || '미입력';
+    (src[s] ??= { n:0, kept:0 }); src[s].n++; if(!e.leftAt || e.leftAt >= addMonths(e.hiredAt, 12)) src[s].kept++; });
+  const avgTen = act.reduce((n, e) => n + yearsBetween(e.hiredAt, today), 0) / Math.max(1, act.length);
+  return pageHead('이직·근속 분석', '최근 12개월 · 이직률 = 퇴직자 ÷ 평균 인원(기초·기말 평균) · 자발적 = 계약만료·정년 제외', '') +
+    `<div class="tiles"><div class="tile ${all.rate >= 15 ? 'alert' : ''}"><div class="tl">${ic('alert')}12개월 이직률</div><div class="tv">${all.rate.toFixed(1)}<small>%</small></div><div class="ts">퇴직 ${all.left}명 · 평균 인원 ${Math.round(all.avg)}명</div></div>
+      <div class="tile"><div class="tl">${ic('user')}자발적 이직률</div><div class="tv">${all.vrate.toFixed(1)}<small>%</small></div><div class="ts">계약만료·정년 제외 ${all.vol}명</div></div>
+      <div class="tile ${hires.length && early.length / hires.length >= 0.2 ? 'alert' : ''}"><div class="tl">${ic('cal')}1년 내 조기퇴사율</div><div class="tv">${hires.length ? (early.length / hires.length * 100).toFixed(1) : '-'}<small>%</small></div><div class="ts">입사 1~3년 전 입사자 ${hires.length}명 중 ${early.length}명</div></div>
+      <div class="tile"><div class="tl">${ic('chart')}평균 근속</div><div class="tv">${avgTen.toFixed(1)}<small>년</small></div><div class="ts">재직 ${act.length}명 기준</div></div></div>
+    <div class="dgrid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div class="card"><div class="card-h"><div><h2>부문 · 고용형태별 이직률</h2><p>최근 12개월</p></div></div><div class="card-b" style="padding:12px 0 6px">
+      <table class="tbl"><thead><tr><th>구분</th><th class="num">퇴직</th><th class="num">평균 인원</th><th class="num">이직률</th><th class="num">자발적</th></tr></thead><tbody>
+      ${byDiv.map(r => `<tr><td><b>${esc(r.o.name)}</b></td><td class="num">${r.t.left}</td><td class="num">${Math.round(r.t.avg)}</td><td class="num">${rateCell(Math.round(r.t.rate), false)}</td><td class="num">${r.t.vrate.toFixed(1)}%</td></tr>`).join('')}
+      ${byType.map(r => `<tr><td>${typeBadge(r.t)}</td><td class="num">${r.v.left}</td><td class="num">${Math.round(r.v.avg)}</td><td class="num">${rateCell(Math.round(r.v.rate), false)}</td><td class="num">${r.v.vrate.toFixed(1)}%</td></tr>`).join('')}</tbody></table></div></div>
+      <div class="card"><div class="card-h"><div><h2>퇴직 사유</h2><p>최근 12개월</p></div></div><div class="card-b"><div class="org">
+        ${Object.entries(reasons).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="orow" style="grid-template-columns:110px minmax(0,1fr) 40px"><span>${esc(k)}</span><div class="ostack"><i style="width:${v / rmax * 100}%;background:${/계약만료|정년/.test(k) ? 'var(--faint)' : 'var(--danger)'}"></i></div><b style="text-align:right">${v}</b></div>`).join('') || '<div class="muted">퇴직자 없음</div>'}</div></div></div></div>
+    <div class="dgrid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div class="card"><div class="card-h"><div><h2>근속년수 분포</h2><p>재직자</p></div></div><div class="card-b"><div class="hist">
+      ${dist.map((v, i) => `<div><b>${v}</b><i style="height:${dmax ? v / dmax * 120 : 0}px"></i><span>${bins[i][1] === 99 ? bins[i][0] + '년+' : bins[i][0] + '~' + bins[i][1] + '년'}</span></div>`).join('')}</div></div></div>
+      <div class="card"><div class="card-h"><div><h2>채용 경로 → 1년 근속</h2><p>채용 모듈에서 입사해 1년이 지난 인원 · 사람 한 명 = 기록 하나로 연결</p></div></div><div class="card-b" style="padding:12px 0 6px">
+      ${Object.keys(src).length ? `<table class="tbl"><thead><tr><th>지원 경로</th><th class="num">입사</th><th class="num">1년 근속</th><th class="num">1년 근속률</th></tr></thead><tbody>${Object.entries(src).sort((a, b) => b[1].n - a[1].n).map(([k, v]) => `<tr><td><b>${esc(k)}</b></td><td class="num">${v.n}</td><td class="num">${v.kept}</td><td class="num">${rateCell(Math.round(v.kept / v.n * 100), true)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">1년이 지난 채용 입사자가 없습니다</div>'}</div></div></div>`;
+};
 
 // 아직 구현 전 화면 (단계별로 교체)
 ['wfDash','wfTO','wfPlan','wfCost','opsPeople','opsMoves','opsPromo','opsReorg','opsFixed','rptMonthly','rptExcel','rptPeople'].forEach(t => {
