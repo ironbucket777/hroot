@@ -4,7 +4,7 @@
 
 ### 채용 · 인력운영 · 인사운영 · 보고를 하나로 잇는 HRMS
 
-**[▶ 체험 모드로 바로 보기](https://YOUR-ID.github.io/hroot/)** · 설치 없이 브라우저에서 열림 · 가상 데이터
+**[▶ 체험 모드로 바로 보기](https://ironbucket777.github.io/hroot/)** · 설치 없이 브라우저에서 열림 · 가상 데이터
 
 <img src="screenshots/01-splash.png" alt="실행 화면 — 3D 로고" width="420">
 
